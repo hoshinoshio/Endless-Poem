@@ -1,0 +1,60 @@
+@startuml dfd_level1
+' 1层数据流图：分解为P1—P4
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #2F3F5F
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #2F3F5F
+skinparam titleFontSize 6
+title " "
+
+skinparam usecase {
+  BackgroundColor #E8F0F7
+  BorderColor #1F4E79
+  BorderThickness 1.4
+}
+skinparam agent {
+  BackgroundColor #FFF6DD
+  BorderColor #7F6000
+}
+skinparam storage {
+  BackgroundColor #F2F2F2
+  BorderColor #595959
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #1F4E79
+}
+
+skinparam nodesep 50
+skinparam ranksep 60
+agent "玩家" as Player
+usecase "P1\n校验输入" as P1
+usecase "P2\n执行时间效果" as P2
+usecase "P3\n处理NPC与奖励" as P3
+usecase "P4\n保存与恢复" as P4
+storage "D1 能力配置\n(time_card_config.gd)" as D1
+storage "D2 场景对象 / D3 历史快照\n(运行期内存)" as D2
+storage "D4—D10 存档\nchapter_one.json" as DS
+Player --> P1 : 拖拽/松手、E交互、\n保存或继续请求
+P1 --> Player : 拒绝原因、卡牌飞回
+D1 --> P1 : 冷却、类别性质
+D2 --> P1 : 目标矩形、类别
+P1 --> P2 : 有效施放命令
+P1 --> P3 : 有效交互命令
+P2 --> D2 : 局部倍率、剩余时长、\n回放后的状态
+D2 --> P2 : 历史快照
+P2 --> Player : 效果、冷却遮罩
+P2 --> P3 : card_applied(卡, 目标, 类别)
+P3 --> Player : 对白、态度气泡、证据/赠礼
+P3 --> P4 : 态度、证据、一次性奖励
+P2 --> P4 : 检查点请求
+P4 --> DS : 候选进度
+DS --> P4 : 已保存进度
+P4 --> Player : 保存失败/读档错误提示
+P4 --> P2 : 恢复的运行状态
+@enduml

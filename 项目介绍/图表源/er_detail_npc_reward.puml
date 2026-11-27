@@ -1,0 +1,113 @@
+@startuml er_detail_npc_reward
+' 细部E-R图三：NPC态度与证据、奖励
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam roundCorner 0
+skinparam class {
+  BackgroundColor #FFFFF0
+  BorderColor #8B1A1A
+  BorderThickness 1.2
+  ArrowColor #2F3F5F
+  ArrowThickness 1.1
+  FontStyle bold
+  FontSize 13
+  FontColor #000000
+  AttributeFontColor #000000
+  AttributeFontSize 11
+  HeaderBackgroundColor #FFFFC8
+}
+skinparam arrow {
+  FontSize 10
+  FontColor #2F3F5F
+}
+hide circle
+hide empty methods
+
+skinparam titleFontSize 6
+title " "
+entity "场景对象（时间目标）\nTimeTarget" as TimeTarget {
+  * target_id : string  ‹pk›
+  --
+  label : string
+  category : enum
+  mode : enum
+  remaining : float
+  clock : float
+  sample : float
+}
+
+entity "NPC态度\nNpcAttitude" as NpcAttitude {
+  * save_path : string  ‹pk,fk›
+  * npc_id : string  ‹pk,fk›
+  --
+  value : int
+  buff_remaining : float
+  intel_received : bool
+  gifts_received : string[]
+  hostile : bool
+}
+
+entity "运行进度\nExplorationRun" as ExplorationRun {
+  * save_path : string  ‹pk,fk›
+  --
+  region : int  ‹fk›
+  active : bool
+  position : [x, y]
+  hp : int
+  authority_unlocked : bool
+  authority_tutorial_step : int
+  time_slice : enum
+  chapter_night : bool
+  pending_ending : string
+  ruleset : string
+}
+
+entity "存档根\nSaveRoot" as SaveRoot {
+  * save_path : string  ‹pk›
+  --
+  active_ruleset : string
+  authority_granted : bool
+  intro_accepted : bool
+  visits : int
+  fork_guidance_seen : bool
+  record_choice : string
+  chapter_completed : bool
+  lamp_lit : bool
+}
+
+entity "证据与奖励记录\nRewardRecord" as RewardRecord {
+  * save_path : string  ‹pk,fk›
+  * record_id : string  ‹pk›
+  --
+  interaction_id : string  ‹fk›
+  kind : enum
+  store_field : string
+}
+
+entity "互动点\nInteraction" as Interaction {
+  * interaction_id : string  ‹pk›
+  --
+  region : int  ‹fk›
+  position : Vector2
+}
+
+
+TimeTarget    |o--o| NpcAttitude : 对应NPC
+ExplorationRun ||--o{ NpcAttitude : 记载
+SaveRoot      ||--o| ExplorationRun : 运行
+SaveRoot      ||--o{ RewardRecord : 获得
+Interaction   |o--o{ RewardRecord : 产生
+NpcAttitude   |o--o{ RewardRecord : 赠礼/情报
+
+
+note bottom of RewardRecord
+  kind ∈ evidence / claimed_reward / gift
+  同一 record_id 只记一次，不随倒退回滚
+end note
+
+@enduml

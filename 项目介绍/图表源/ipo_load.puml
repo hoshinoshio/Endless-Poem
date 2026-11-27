@@ -1,0 +1,27 @@
+@startuml ipo_load
+' IPO图三：读档与继续
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #2F3F5F
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #2F3F5F
+skinparam titleFontSize 6
+title " "
+
+skinparam rectangle {
+  BorderColor #1F4E79
+  BorderThickness 1.3
+  FontSize 12
+}
+skinparam nodesep 30
+
+rectangle "<b>输入 Input</b>\n----\n· user://chapter_one.json\n· 残留备份 chapter_one.json.bak\n· 主菜单“继续”请求\n· 规则版本常量 time_authority_v2" as I #FFF6DD
+rectangle "<b>处理 Process</b>\n----\n1. 正式档缺失但有 .bak：先恢复 .bak\n2. 无法打开 → “无法读取存档”\n3. 解析结果非字典 →\n    “存档格式无效，原文件已保留”\n4. active_ruleset 不符 → 进入版本不符选择\n    （需求，见FR05.5；当前实现直接丢弃）\n5. 补全缺省字段，必要时写回\n6. exploration_run.active 为真：\n    构建世界、恢复位置与 NPC 态度" as P #E8F0F7
+rectangle "<b>输出 Output</b>\n----\n· 内存 data 与“继续”按钮可用性\n· 恢复后的世界、HUD、手牌\n· 错误原因与返回入口\n· 原文件不被静默覆盖" as O #EAF4E4
+I -right-> P
+P -right-> O
+@enduml

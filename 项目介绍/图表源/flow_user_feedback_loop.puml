@@ -1,0 +1,36 @@
+@startuml flow_user_feedback_loop
+' 用户代表参与的需求确认与整改闭环
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #2F3F5F
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #2F3F5F
+skinparam titleFontSize 6
+title " "
+
+skinparam activity {
+  BackgroundColor #EEF3F8
+  BorderColor #1F4E79
+  DiamondBackgroundColor #FFF6DD
+  DiamondBorderColor #7F6000
+}
+start
+:① 访谈（UR01—UR06）\n记录预期玩法、担心的问题;
+:② 原型试玩\n图2拖拽原型、图3存档异常草案、当前构建;
+:③ 反馈登记\n反馈编号、原话、需求ID、严重度;
+:④ 需求修订\n修改FR/NFR、界面或规则，升级SRS版本;
+:⑤ 再验收\n同类代表复测对应任务;
+if (验收标准达到？) then (是)
+  :⑥ 确认\n代表填写确认意见并签字/日期;
+  :状态由“待验证”改为“已确认”;
+else (否)
+  :记录未通过原因与处理决定;
+  :返回④继续修订;
+  detach
+endif
+stop
+@enduml

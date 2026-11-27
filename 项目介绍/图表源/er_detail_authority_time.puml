@@ -1,0 +1,111 @@
+@startuml er_detail_authority_time
+' 细部E-R图一：时间权柄与场景对象
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam roundCorner 0
+skinparam class {
+  BackgroundColor #FFFFF0
+  BorderColor #8B1A1A
+  BorderThickness 1.2
+  ArrowColor #2F3F5F
+  ArrowThickness 1.1
+  FontStyle bold
+  FontSize 13
+  FontColor #000000
+  AttributeFontColor #000000
+  AttributeFontSize 11
+  HeaderBackgroundColor #FFFFC8
+}
+skinparam arrow {
+  FontSize 10
+  FontColor #2F3F5F
+}
+hide circle
+hide empty methods
+
+skinparam titleFontSize 6
+title " "
+entity "能力配置\nAbilityConfig" as AbilityConfig {
+  * card_id : string  ‹pk›
+  --
+  title : string
+  duration : float
+  cooldown : float
+  multiplier : float
+  rewind : float
+  preview : string
+  nature : Dictionary
+}
+
+entity "施放请求（瞬态）\nCastRequest" as CastRequest {
+  * card_id : string  ‹pk,fk›
+  * target_id : string  ‹pk,fk›
+  --
+  release_point : Vector2
+  success : bool
+}
+
+entity "场景对象（时间目标）\nTimeTarget" as TimeTarget {
+  * target_id : string  ‹pk›
+  --
+  label : string
+  category : enum
+  mode : enum
+  remaining : float
+  clock : float
+  sample : float
+}
+
+entity "历史快照（运行期）\nHistoryFrame" as HistoryFrame {
+  * target_id : string  ‹pk,fk›
+  * time : float  ‹pk›
+  --
+  clock : float
+  state : Dictionary
+}
+
+entity "持有权柄\nHeldAuthority" as HeldAuthority {
+  * save_path : string  ‹pk,fk›
+  * id : string  ‹pk,fk›
+  --
+  type : string
+  title : string
+  source : string
+  equipped : bool
+}
+
+entity "存档根\nSaveRoot" as SaveRoot {
+  * save_path : string  ‹pk›
+  --
+  active_ruleset : string
+  authority_granted : bool
+  intro_accepted : bool
+  visits : int
+  fork_guidance_seen : bool
+  record_choice : string
+  chapter_completed : bool
+  lamp_lit : bool
+}
+
+
+AbilityConfig ||--o{ CastRequest : 引用
+TimeTarget    ||--o{ CastRequest : 作为目标
+TimeTarget    ||--o{ HistoryFrame : 每1/30秒记录
+AbilityConfig ||--o{ HeldAuthority : 来源
+SaveRoot      ||--o{ HeldAuthority : 持有
+
+
+note bottom of CastRequest
+  松手时生成，仅在运行期校验；
+  不写入存档
+end note
+note bottom of HistoryFrame
+  每对象最多128帧（HISTORY_LIMIT）
+end note
+
+@enduml

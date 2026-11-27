@@ -1,0 +1,119 @@
+@startuml er_detail_save_progress
+' 细部E-R图二：存档、进度与关卡结构
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam roundCorner 0
+skinparam class {
+  BackgroundColor #FFFFF0
+  BorderColor #8B1A1A
+  BorderThickness 1.2
+  ArrowColor #2F3F5F
+  ArrowThickness 1.1
+  FontStyle bold
+  FontSize 13
+  FontColor #000000
+  AttributeFontColor #000000
+  AttributeFontSize 11
+  HeaderBackgroundColor #FFFFC8
+}
+skinparam arrow {
+  FontSize 10
+  FontColor #2F3F5F
+}
+hide circle
+hide empty methods
+
+skinparam titleFontSize 6
+title " "
+entity "存档根\nSaveRoot" as SaveRoot {
+  * save_path : string  ‹pk›
+  --
+  active_ruleset : string
+  authority_granted : bool
+  intro_accepted : bool
+  visits : int
+  fork_guidance_seen : bool
+  record_choice : string
+  chapter_completed : bool
+  lamp_lit : bool
+}
+
+entity "运行进度\nExplorationRun" as ExplorationRun {
+  * save_path : string  ‹pk,fk›
+  --
+  region : int  ‹fk›
+  active : bool
+  position : [x, y]
+  hp : int
+  authority_unlocked : bool
+  authority_tutorial_step : int
+  time_slice : enum
+  chapter_night : bool
+  pending_ending : string
+  ruleset : string
+}
+
+entity "安全检查点\nCheckpoint" as Checkpoint {
+  * save_path : string  ‹pk,fk›
+  --
+  region : int  ‹fk›
+  position : [x, y]
+  hp : int
+  authority_unlocked : bool
+  （其余字段同运行进度） : 
+}
+
+entity "区域\nRegion" as Region {
+  * region : int  ‹pk›
+  --
+  name : string
+  x_start : float
+  x_end : float
+}
+
+entity "关卡门\nGate" as Gate {
+  * x : float  ‹pk›
+  --
+  region : int  ‹fk›
+  label : string
+  completed : string[]
+  interactions : string[]
+}
+
+entity "互动点\nInteraction" as Interaction {
+  * interaction_id : string  ‹pk›
+  --
+  region : int  ‹fk›
+  position : Vector2
+}
+
+entity "遭遇\nEncounter" as Encounter {
+  * encounter_id : string  ‹pk›
+  --
+  region : int  ‹fk›
+  rect : Rect2
+  floor_y : float
+  spawns : Vector2[]
+  trigger : Vector2
+}
+
+
+SaveRoot      ||--o| ExplorationRun : 运行
+SaveRoot      ||--o| Checkpoint : 保存
+Region        ||--o{ ExplorationRun : 位于
+Region        ||--o{ Checkpoint : 位于
+Region        ||--o{ Interaction : 包含
+Region        ||--o{ Encounter : 包含
+Region        ||--o{ Gate : 设置
+ExplorationRun }o--o{ Interaction : 已完成交互
+ExplorationRun }o--o{ Encounter : 已完成遭遇
+Gate }o--o{ Encounter : 要求完成
+Gate }o--o{ Interaction : 要求调查
+
+
+@enduml

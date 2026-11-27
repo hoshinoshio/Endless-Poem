@@ -1,0 +1,44 @@
+@startuml st_world_time_drag
+' 状态图一：世界时间倍率与拖拽施放
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #2F3F5F
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #2F3F5F
+skinparam titleFontSize 6
+title " "
+
+skinparam state {
+  BackgroundColor #EEF3F8
+  BorderColor #1F4E79
+  BorderThickness 1.3
+  FontSize 12
+  AttributeFontSize 11
+  StartColor #1F4E79
+  EndColor #1F4E79
+}
+skinparam nodesep 40
+skinparam ranksep 45
+
+state "探索\nworld_time_scale = 1.0" as Explore
+state "待拖拽 pending\n倍率仍为 1.0" as Pending
+state "拖拽中\nworld_time_scale = 0.05" as Drag
+state "松手校验" as Check <<choice>>
+state "暂停 / 模态面板\n世界冻结" as Pause
+[*] --> Explore : 会话初始化成功
+Explore --> Pending : 左键按下可用卡\n[can_cast]
+Pending --> Explore : 松开且移动 ≤ 6px
+Pending --> Drag : 移动 > 6px / begin_drag
+Drag --> Check : 左键松开 / 倍率先恢复 1.0
+Check --> Explore : [通过] 施放一次、启动冷却
+Check --> Explore : [失败] 卡牌飞回、不冷却
+Drag --> Explore : 右键 / Esc / 目标消失\n/ cancel_drag，倍率 1.0
+Drag --> Pause : 打开面板、挂起、退出场景\n/ 先 cancel_drag
+Explore --> Pause : Esc 暂停、E 打开对白
+Pause --> Explore : 继续探索（无遗留拖拽）
+Explore --> [*] : 返回主菜单
+@enduml

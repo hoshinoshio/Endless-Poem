@@ -1,0 +1,27 @@
+@startuml ipo_cast
+' IPO图一：拖拽施放
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #2F3F5F
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #2F3F5F
+skinparam titleFontSize 6
+title " "
+
+skinparam rectangle {
+  BorderColor #1F4E79
+  BorderThickness 1.3
+  FontSize 12
+}
+skinparam nodesep 30
+
+rectangle "<b>输入 Input</b>\n----\n· 卡ID drag_card（stop / fast_forward / reverse）\n· 松手屏幕坐标 point\n· 解锁 is_unlocked、暂停 paused\n· 冷却表 cooldowns\n· 目标表：屏幕矩形、category\n· 能力配置 CARDS" as I #FFF6DD
+rectangle "<b>处理 Process</b>\n----\n1. 先把 world_time_scale 恢复为 1.0\n2. target_at_point：按 hero>monster>npc>item>scene\n    选出重叠位置上优先级最高的目标\n3. can_cast 与目标存在性再次校验\n4. 通过：停止/快进设置 mode 与 remaining；\n    倒退取 3 秒前快照（不足取最早帧）\n5. 写入冷却，发出 card_applied\n6. 失败：卡牌 0.16 秒飞回，不计冷却" as P #E8F0F7
+rectangle "<b>输出 Output</b>\n----\n· 一次效果，或明确的拒绝\n· 冷却遮罩与剩余秒数\n· card_applied → NPC态度结算\n· 世界恢复 1x，高亮与预览清除" as O #EAF4E4
+I -right-> P
+P -right-> O
+@enduml

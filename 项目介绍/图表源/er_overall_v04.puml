@@ -1,0 +1,156 @@
+@startuml er_overall_v04
+' 未尽之诗 SRS 0.4 整体E-R图（PowerDesigner风格，IE鸦脚表示法）
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam roundCorner 0
+skinparam class {
+  BackgroundColor #FFFFF0
+  BorderColor #8B1A1A
+  BorderThickness 1.2
+  ArrowColor #2F3F5F
+  ArrowThickness 1.1
+  FontStyle bold
+  FontSize 13
+  FontColor #000000
+  AttributeFontColor #000000
+  AttributeFontSize 11
+  HeaderBackgroundColor #FFFFC8
+}
+skinparam arrow {
+  FontSize 10
+  FontColor #2F3F5F
+}
+hide circle
+hide empty methods
+
+skinparam titleFontSize 6
+title " "
+entity "能力配置\nAbilityConfig" as AbilityConfig {
+  * card_id : string  ‹pk›
+  --
+  cooldown : float
+  duration : float
+}
+
+entity "施放请求（瞬态）\nCastRequest" as CastRequest {
+  * card_id : string  ‹pk,fk›
+  * target_id : string  ‹pk,fk›
+  --
+  success : bool
+}
+
+entity "场景对象（时间目标）\nTimeTarget" as TimeTarget {
+  * target_id : string  ‹pk›
+  --
+  category : enum
+  mode : enum
+}
+
+entity "历史快照（运行期）\nHistoryFrame" as HistoryFrame {
+  * target_id : string  ‹pk,fk›
+  * time : float  ‹pk›
+  --
+  state : Dictionary
+}
+
+entity "持有权柄\nHeldAuthority" as HeldAuthority {
+  * save_path : string  ‹pk,fk›
+  * id : string  ‹pk,fk›
+  --
+  source : string
+  equipped : bool
+}
+
+entity "存档根\nSaveRoot" as SaveRoot {
+  * save_path : string  ‹pk›
+  --
+  active_ruleset : string
+  authority_granted : bool
+}
+
+entity "NPC态度\nNpcAttitude" as NpcAttitude {
+  * save_path : string  ‹pk,fk›
+  * npc_id : string  ‹pk,fk›
+  --
+  value : int
+  hostile : bool
+}
+
+entity "运行进度\nExplorationRun" as ExplorationRun {
+  * save_path : string  ‹pk,fk›
+  --
+  region : int  ‹fk›
+  active : bool
+  position : [x, y]
+  hp : int
+}
+
+entity "安全检查点\nCheckpoint" as Checkpoint {
+  * save_path : string  ‹pk,fk›
+  --
+  region : int  ‹fk›
+  position : [x, y]
+}
+
+entity "证据与奖励记录\nRewardRecord" as RewardRecord {
+  * save_path : string  ‹pk,fk›
+  * record_id : string  ‹pk›
+  --
+  interaction_id : string  ‹fk›
+  kind : enum
+}
+
+entity "互动点\nInteraction" as Interaction {
+  * interaction_id : string  ‹pk›
+  --
+  region : int  ‹fk›
+  position : Vector2
+}
+
+entity "区域\nRegion" as Region {
+  * region : int  ‹pk›
+  --
+  name : string
+}
+
+entity "遭遇\nEncounter" as Encounter {
+  * encounter_id : string  ‹pk›
+  --
+  region : int  ‹fk›
+  trigger : Vector2
+}
+
+entity "关卡门\nGate" as Gate {
+  * x : float  ‹pk›
+  --
+  region : int  ‹fk›
+  label : string
+}
+
+
+AbilityConfig ||--o{ CastRequest : 引用
+TimeTarget    ||--o{ CastRequest : 作为目标
+TimeTarget    ||--o{ HistoryFrame : 记录
+AbilityConfig ||--o{ HeldAuthority : 来源
+HeldAuthority }o--|| SaveRoot : 持有
+SaveRoot      ||--o| ExplorationRun : 运行
+SaveRoot      ||--o| Checkpoint : 保存
+SaveRoot      ||--o{ RewardRecord : 获得
+ExplorationRun ||--o{ NpcAttitude : 记载
+TimeTarget    |o--o| NpcAttitude : 对应NPC
+ExplorationRun }o--|| Region : 位于
+Checkpoint    }o--|| Region : 位于
+Region        ||--o{ Interaction : 包含
+Region        ||--o{ Encounter : 包含
+Region        ||--o{ Gate : 设置
+ExplorationRun }o--o{ Interaction : 已完成交互
+ExplorationRun }o--o{ Encounter : 已完成遭遇
+RewardRecord  }o--o| Interaction : 产生于
+
+
+@enduml

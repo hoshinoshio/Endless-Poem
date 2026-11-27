@@ -1,0 +1,61 @@
+@startuml st_game_flow_save
+' 状态图三：游戏流程与存档状态
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #2F3F5F
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #2F3F5F
+skinparam titleFontSize 6
+title " "
+
+skinparam state {
+  BackgroundColor #EEF3F8
+  BorderColor #1F4E79
+  BorderThickness 1.3
+  FontSize 12
+  AttributeFontSize 11
+  StartColor #1F4E79
+  EndColor #1F4E79
+}
+skinparam nodesep 40
+skinparam ranksep 45
+
+state "读取存档" as Load
+state "读档错误提示\n原文件保留" as LoadErr
+state "主菜单" as Menu
+state "开场序列" as Opening
+state "探索" as Explore
+state "保存中\n.tmp → 正式档" as Saving
+state "保存失败提示\n保留最近有效档" as SaveErr
+state "暂停 / 手札" as Pause
+state "战败\nhp = 0" as Defeat
+state "结局与原件选择" as Ending
+state "第一章完成" as Done
+[*] --> Load : 启动
+Load --> Menu : 成功
+Load --> LoadErr : 无法读取 / 格式无效 / 版本不符
+LoadErr --> Menu : 返回（不覆盖原档）
+Menu --> Opening : 新游戏 [未看过开场]
+Menu --> Saving : 新游戏 [已有进度，确认覆盖后]
+Opening --> Saving : 接受 / 新建运行进度
+Menu --> Explore : 继续 [exploration_run.active]
+Explore --> Saving : 5秒自动、区域切换、交互
+Saving --> Explore : 写入成功
+Saving --> SaveErr : 写入或替换失败
+SaveErr --> Saving : 重试
+SaveErr --> Explore : 继续游戏（旧档有效）
+Explore --> Pause : Esc
+Pause --> Explore : 继续探索
+Pause --> Menu : 返回主菜单 / 先保存检查点
+Explore --> Defeat : 受击 hp 归零
+Defeat --> Explore : 返回检查点
+Defeat --> Menu : 主界面
+Explore --> Ending : 击败考核后拨针
+Ending --> Done : 选择原件并保存
+Done --> Menu : 返回主界面
+Menu --> [*] : 退出
+@enduml

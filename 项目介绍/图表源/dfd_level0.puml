@@ -1,0 +1,41 @@
+@startuml dfd_level0
+' 0层数据流图（系统环境图）
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #2F3F5F
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #2F3F5F
+skinparam titleFontSize 6
+title " "
+
+skinparam usecase {
+  BackgroundColor #E8F0F7
+  BorderColor #1F4E79
+  BorderThickness 1.4
+}
+skinparam agent {
+  BackgroundColor #FFF6DD
+  BorderColor #7F6000
+}
+skinparam storage {
+  BackgroundColor #F2F2F2
+  BorderColor #595959
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #1F4E79
+}
+
+skinparam nodesep 120
+agent "玩家" as Player
+usecase "0\n《未尽之诗》\n第一章原型" as SYS
+storage "本地存档文件\nuser://chapter_one.json\n（.tmp / .bak）" as FS
+Player -down-> SYS : 移动/跳跃/奔跑、E交互、W/S岔路、\n拖拽施放、Esc取消或暂停、\n新游戏/继续/返回菜单
+SYS -up-> Player : 场景画面、交互提示、目标高亮与预览、\n冷却遮罩、NPC态度气泡、对白与手札、\n保存失败与读档错误提示
+SYS -down-> FS : 候选进度（原子写入）
+FS -up-> SYS : 已保存进度
+@enduml

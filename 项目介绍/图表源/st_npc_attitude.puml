@@ -1,0 +1,41 @@
+@startuml st_npc_attitude
+' 状态图二：NPC（暮笙）态度档位
+!pragma layout smetana
+skinparam dpi 180
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 6
+skinparam ArrowColor #2F3F5F
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #2F3F5F
+skinparam titleFontSize 6
+title " "
+
+skinparam state {
+  BackgroundColor #EEF3F8
+  BorderColor #1F4E79
+  BorderThickness 1.3
+  FontSize 12
+  AttributeFontSize 11
+  StartColor #1F4E79
+  EndColor #1F4E79
+}
+skinparam nodesep 40
+skinparam ranksep 45
+
+state "信赖  value ≥ 60" as Trust : 进入时：赠礼一次
+state "友善  20 ≤ value < 60" as Friendly : 交互：额外情报一次
+state "中立  −20 < value < 20" as Neutral : 正常对白与证词
+state "警惕  −60 < value ≤ −20" as Wary : 证词被拒：“现在没什么可说的”
+state "敌对  value ≤ −60" as Hostile : hostile = true（不可逆）\n拒绝交互，类别改为 monster\n远离玩家并转入敌对/战斗处理
+[*] --> Neutral : 初始 value = 0
+Neutral --> Friendly : buff +15\n[防刷计时为 0]
+Friendly --> Trust : buff +15
+Trust --> Friendly : debuff −25 / harm −40
+Friendly --> Neutral : debuff −25 / neutral −5
+Neutral --> Wary : debuff −25 / harm −40
+Wary --> Neutral : buff +15
+Wary --> Hostile : debuff −25 / harm −40
+Neutral --> Hostile : 累计降至 ≤ −60
+@enduml

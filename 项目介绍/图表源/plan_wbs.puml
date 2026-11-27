@@ -1,0 +1,134 @@
+@startwbs
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+scale 1.6
+
+*[#173F43] <color:#FFFFFF>未尽之诗 第一章 PC 原型</color>
+**[#E8EFEE]:1 问题定义
+09/16—09/29
+4 项任务;
+**[#E8EFEE]:2 可行性研究
+09/23—10/18
+4 项任务;
+**[#E8EFEE]:3 需求分析
+10/14—11/08
+6 项任务;
+**[#E8EFEE]:4 总体设计
+09/30—10/13
+4 项任务;
+**[#E8EFEE]:5 详细设计
+10/14—11/08
+4 项任务;
+**[#E8EFEE]:6 编码和单元测试
+10/14—11/24
+6 项任务;
+**[#E8EFEE]:7 综合测试
+11/04—12/08
+4 项任务;
+**[#E8EFEE]:8 软件维护（含交付）
+11/11—12/16
+5 项任务;
+@endwbs
+
+@startwbs
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+scale 1.6
+
+*[#173F43] <color:#FFFFFF>未尽之诗 第一章 PC 原型</color>
+**[#E8EFEE] 1 问题定义
+***[#DCEBE4] 1.1 项目目标与范围清单
+***[#DCEBE4] 1.2 目标玩家与玩家流程初稿
+***[#DCEBE4] 1.3 项目介绍材料与初步验收条目
+***[#DCEBE4] 1.4 范围确认评审
+**[#E8EFEE] 2 可行性研究
+***[#DCEBE4]:2.1 技术可行性：Godot 
+时间计时验证;
+***[#DCEBE4] 2.2 操作可行性：界面与地图交互验证
+***[#DCEBE4] 2.3 经济可行性：预算与成本估算
+***[#DCEBE4] 2.4 可行性分析报告编写与修订
+legend right
+<back:#DCEBE4> 已完成 </back>  <back:#F6E7C8> 进行中 </back>  <back:#FFFFFF> 未开始 </back>
+endlegend
+
+@endwbs
+
+@startwbs
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+scale 1.6
+
+*[#173F43] <color:#FFFFFF>未尽之诗 第一章 PC 原型</color>
+**[#E8EFEE] 3 需求分析
+***[#DCEBE4] 3.1 需求获取：会议讨论与用户代表席位
+***[#DCEBE4] 3.2 功能与非功能需求整理
+***[#DCEBE4]:3.3 分析模型：ER、数据字典、
+DFD、状态图;
+***[#DCEBE4] 3.4 需求展示 PPT 与界面原型说明
+***[#DCEBE4] 3.5 需求评审：三份材料联合核对
+***[#F6E7C8]:3.6 按评审意见整改 SRS 与
+计划;
+**[#E8EFEE] 4 总体设计
+***[#DCEBE4]:4.1 模块划分与接口：探索、时间权柄、
+NPC、存档;
+***[#DCEBE4]:4.2 数据结构设计：能力配置与
+事件数据;
+***[#DCEBE4] 4.3 场景与界面结构设计
+***[#DCEBE4] 4.4 总体设计评审
+legend right
+<back:#DCEBE4> 已完成 </back>  <back:#F6E7C8> 进行中 </back>  <back:#FFFFFF> 未开始 </back>
+endlegend
+
+@endwbs
+
+@startwbs
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+scale 1.6
+
+*[#173F43] <color:#FFFFFF>未尽之诗 第一章 PC 原型</color>
+**[#E8EFEE] 5 详细设计
+***[#DCEBE4] 5.1 时间效果与有界历史算法设计
+***[#F6E7C8] 5.2 拖拽施放与目标选择交互设计
+***[#F6E7C8] 5.3 存档结构与异常恢复设计
+***[#DCEBE4] 5.4 NPC 态度与一次性奖励规则设计
+**[#E8EFEE] 6 编码和单元测试
+***[#DCEBE4]:6.1 时间核心与状态持久化
+（B01—B05）;
+***[#DCEBE4]:6.2 常驻技能卡拖拽与目标预览
+（B06—B08）;
+***[#DCEBE4]:6.3 时间卡数值与 NPC 内容配置
+（B09—B12）;
+***[#F6E7C8] 6.4 时间边界与存档异常修复编码
+***[#F6E7C8]:6.5 交互反馈补齐：近距提示、
+取消、重叠目标;
+***[#FFFFFF] 6.6 内容整合与素材替换
+legend right
+<back:#DCEBE4> 已完成 </back>  <back:#F6E7C8> 进行中 </back>  <back:#FFFFFF> 未开始 </back>
+endlegend
+
+@endwbs
+
+@startwbs
+skinparam defaultFontName "Microsoft YaHei"
+skinparam defaultFontSize 13
+scale 1.6
+
+*[#173F43] <color:#FFFFFF>未尽之诗 第一章 PC 原型</color>
+**[#E8EFEE] 7 综合测试
+***[#F6E7C8]:7.1 首次玩家试玩与反馈复测
+（含 B13—B16）;
+***[#FFFFFF] 7.2 集成测试与异常注入
+***[#FFFFFF] 7.3 性能与目标 PC 验证
+***[#FFFFFF] 7.4 回归测试与阻断缺陷清零
+**[#E8EFEE] 8 软件维护（含交付）
+***[#FFFFFF] 8.1 操作说明与用户文档修订
+***[#FFFFFF] 8.2 版本冻结与配置清单
+***[#FFFFFF] 8.3 离线导出与交付包检查
+***[#FFFFFF] 8.4 演示彩排与最终提交
+***[#FFFFFF] 8.5 已知问题记录与后续维护建议
+legend right
+<back:#DCEBE4> 已完成 </back>  <back:#F6E7C8> 进行中 </back>  <back:#FFFFFF> 未开始 </back>
+endlegend
+
+@endwbs
