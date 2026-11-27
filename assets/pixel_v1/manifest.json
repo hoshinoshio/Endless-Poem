@@ -3383,6 +3383,609 @@
           "loop": true
         }
       }
+    },
+    "afterimage": {
+      "source_frames": [
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            0,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            48,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            96,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            144,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            192,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            240,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            288,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            336,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            384,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            432,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            480,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            528,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            576,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            624,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            672,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            720,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            768,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            816,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            864,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            912,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            960,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1008,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1056,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1104,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1152,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1200,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1248,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1296,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1344,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1392,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1440,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1488,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1536,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1584,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1632,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1680,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        },
+        {
+          "sheet": "res://assets/props_v2/afterimage_sheet.png",
+          "rect": [
+            1728,
+            0,
+            48,
+            64
+          ],
+          "anchor": [
+            24,
+            64
+          ]
+        }
+      ],
+      "source_scale": 1.0,
+      "frame_anchor": [
+        24,
+        64
+      ],
+      "scale": 3,
+      "mechanical": false,
+      "animations": {
+        "idle": {
+          "frames": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "fps": 6,
+          "loop": true
+        },
+        "walk": {
+          "frames": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "fps": 10,
+          "loop": true
+        },
+        "windup": {
+          "frames": [
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "attack": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25
+          ],
+          "fps": 12,
+          "loop": false
+        },
+        "hurt": {
+          "frames": [
+            26,
+            27,
+            28
+          ],
+          "fps": 10,
+          "loop": false
+        },
+        "defeat": {
+          "frames": [
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "run": {
+          "frames": [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          "fps": 14,
+          "loop": true
+        },
+        "recover": {
+          "frames": [
+            19,
+            18,
+            17,
+            16
+          ],
+          "fps": 8,
+          "loop": false
+        },
+        "cast": {
+          "frames": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            25
+          ],
+          "fps": 12,
+          "loop": false
+        }
+      }
     }
   },
   "approved_motion": "48x64 coherent authored pixel frames; user approved size and gait"

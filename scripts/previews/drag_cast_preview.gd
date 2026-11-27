@@ -12,9 +12,10 @@ func _ready() -> void:
 	var fixture := {"active":true,"ruleset":"time_authority_v2","authority_unlocked":true,"authority_tutorial_step":3,"position":[350,600],"region":0,"hp":50,"completed":[],"interactions":[]}
 	preview_store.unlock_time_authority(fixture,fixture)
 	configure(preview_store,false)
-	debug_label = _label("",Rect2(28,22,1100,160),canvas,18)
+	debug_label = _label("",Rect2(28,146,1100,160),canvas,18)
 	if "--capture-preview" in OS.get_cmdline_user_args(): _capture.call_deferred()
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	super._process(delta)
 	if not is_instance_valid(debug_label): return
 	var npc: Dictionary = attitude.entry("musheng")
 	debug_label.text = "阶段 B · 拖拽施放预览     A/D 移动 · Space 跳跃 · E 交互\nworld_time_scale = %.2f     暮笙态度 %d · %s\n冷却  停止 %.1f   快进 %.1f   倒退 %.1f\nF1 / F2 / F3 / F4：施加 harm / debuff / neutral / buff（保留防刷冷却）" % [world.world_time_scale,npc.value,attitude.tier(int(npc.value)),world.temporal.cooldowns.stop,world.temporal.cooldowns.fast_forward,world.temporal.cooldowns.reverse]

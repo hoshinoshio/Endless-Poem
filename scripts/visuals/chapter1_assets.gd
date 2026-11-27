@@ -29,12 +29,14 @@ static func build() -> Dictionary:
 	observer["pixel_key"] = "observer"
 	boss["pixel_key"] = "boss"
 	anchor["pixel_key"] = "anchor"
+	# Lamp-corridor afterimage (props_v2): three.js-rendered 48x64 frames registered in the pixel manifest.
+	var afterimage := {"pixel_key":"afterimage","texture":load("res://assets/props_v2/afterimage_sheet.png"),"height":192.0}
 	var musheng := {"pixel_key":"musheng","texture":load("res://assets/exploration/observer_npc.png"),"height":230.0}
 	var layers := [{"id":"observatory_courtyard", "texture":BASE+"observatory_courtyard.png", "z_index":-20, "position":[720,450], "size":[1440,900]}]
 	var encounters := {}
 	for id in ["tutorial","stairs","patrol","lamp","elite","corridor","boss"]:
 		encounters[id] = {"layers":layers.duplicate(true)}
-	_cached = {"time_authority":true,"ambient_motion":true,"player":hero,"npcs":{"musheng":musheng},"enemies":{"tutorial":guard,"guard":guard,"elite":elite,"instrument":instrument,"observer":observer,"boss":boss,"anchor":anchor,"musheng":musheng},"encounters":encounters}
+	_cached = {"time_authority":true,"ambient_motion":true,"player":hero,"npcs":{"musheng":musheng},"enemies":{"tutorial":guard,"guard":guard,"elite":elite,"instrument":instrument,"observer":observer,"boss":boss,"anchor":anchor,"afterimage":afterimage,"musheng":musheng},"encounters":encounters}
 	return _cached.duplicate(true)
 
 static func _actor(id: String, height: float, regions: Array = [], masks: Array = []) -> Dictionary:

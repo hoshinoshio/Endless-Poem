@@ -1,0 +1,237 @@
+{
+ "display_scale": 3,
+ "strips": {
+  "anchor_broken": {
+   "path": "res://assets/props_v2/anchor_broken.png",
+   "frame": [
+    80,
+    112
+   ],
+   "frames": 1
+  },
+  "anchor_cracked": {
+   "path": "res://assets/props_v2/anchor_cracked.png",
+   "frame": [
+    80,
+    112
+   ],
+   "frames": 8
+  },
+  "anchor_intact": {
+   "path": "res://assets/props_v2/anchor_intact.png",
+   "frame": [
+    80,
+    112
+   ],
+   "frames": 8
+  },
+  "bridge_left": {
+   "path": "res://assets/props_v2/bridge_left.png",
+   "frame": [
+    384,
+    144
+   ],
+   "frames": 1
+  },
+  "bridge_pier": {
+   "path": "res://assets/props_v2/bridge_pier.png",
+   "frame": [
+    64,
+    160
+   ],
+   "frames": 1
+  },
+  "bridge_right": {
+   "path": "res://assets/props_v2/bridge_right.png",
+   "frame": [
+    384,
+    144
+   ],
+   "frames": 1
+  },
+  "bridge_whole": {
+   "path": "res://assets/props_v2/bridge_whole.png",
+   "frame": [
+    384,
+    144
+   ],
+   "frames": 1
+  },
+  "clock_face": {
+   "path": "res://assets/props_v2/clock_face.png",
+   "frame": [
+    128,
+    144
+   ],
+   "frames": 1
+  },
+  "clock_face_small": {
+   "path": "res://assets/props_v2/clock_face_small.png",
+   "frame": [
+    48,
+    48
+   ],
+   "frames": 1
+  },
+  "clock_hand_small": {
+   "path": "res://assets/props_v2/clock_hand_small.png",
+   "frame": [
+    48,
+    48
+   ],
+   "frames": 12
+  },
+  "clock_hour": {
+   "path": "res://assets/props_v2/clock_hour.png",
+   "frame": [
+    96,
+    96
+   ],
+   "frames": 24
+  },
+  "clock_minute": {
+   "path": "res://assets/props_v2/clock_minute.png",
+   "frame": [
+    96,
+    96
+   ],
+   "frames": 24
+  },
+  "fx_cast_bolt": {
+   "path": "res://assets/props_v2/fx_cast_bolt.png",
+   "frame": [
+    24,
+    12
+   ],
+   "frames": 4
+  },
+  "fx_cast_burst": {
+   "path": "res://assets/props_v2/fx_cast_burst.png",
+   "frame": [
+    64,
+    64
+   ],
+   "frames": 8
+  },
+  "fx_fast_forward": {
+   "path": "res://assets/props_v2/fx_fast_forward.png",
+   "frame": [
+    64,
+    48
+   ],
+   "frames": 8
+  },
+  "fx_hit": {
+   "path": "res://assets/props_v2/fx_hit.png",
+   "frame": [
+    32,
+    32
+   ],
+   "frames": 5
+  },
+  "fx_rewind": {
+   "path": "res://assets/props_v2/fx_rewind.png",
+   "frame": [
+    64,
+    48
+   ],
+   "frames": 8
+  },
+  "fx_time_stop": {
+   "path": "res://assets/props_v2/fx_time_stop.png",
+   "frame": [
+    64,
+    64
+   ],
+   "frames": 10
+  },
+  "lamp_lit": {
+   "path": "res://assets/props_v2/lamp_lit.png",
+   "frame": [
+    32,
+    84
+   ],
+   "frames": 1
+  },
+  "lamp_unlit": {
+   "path": "res://assets/props_v2/lamp_unlit.png",
+   "frame": [
+    32,
+    84
+   ],
+   "frames": 1
+  },
+  "lantern_intact": {
+   "path": "res://assets/props_v2/lantern_intact.png",
+   "frame": [
+    24,
+    28
+   ],
+   "frames": 1
+  },
+  "lantern_smashed": {
+   "path": "res://assets/props_v2/lantern_smashed.png",
+   "frame": [
+    40,
+    20
+   ],
+   "frames": 1
+  },
+  "observation_ring": {
+   "path": "res://assets/props_v2/observation_ring.png",
+   "frame": [
+    176,
+    208
+   ],
+   "frames": 16
+  },
+  "ribbon": {
+   "path": "res://assets/props_v2/ribbon.png",
+   "frame": [
+    56,
+    40
+   ],
+   "frames": 6
+  },
+  "telescope": {
+   "path": "res://assets/props_v2/telescope.png",
+   "frame": [
+    80,
+    88
+   ],
+   "frames": 8
+  },
+  "tile_balustrade": {
+   "path": "res://assets/props_v2/tile_balustrade.png",
+   "frame": [
+    64,
+    24
+   ],
+   "frames": 1
+  },
+  "tile_fill": {
+   "path": "res://assets/props_v2/tile_fill.png",
+   "frame": [
+    64,
+    64
+   ],
+   "frames": 1
+  },
+  "tile_ground": {
+   "path": "res://assets/props_v2/tile_ground.png",
+   "frame": [
+    64,
+    32
+   ],
+   "frames": 1
+  },
+  "tile_platform": {
+   "path": "res://assets/props_v2/tile_platform.png",
+   "frame": [
+    64,
+    32
+   ],
+   "frames": 1
+  }
+ }
+}

@@ -26,6 +26,8 @@ var gem: TextureRect
 var title_label: Label
 var description_label: Label
 var compact_edge: Control
+var printed_face: TextureRect
+const FACE_COLUMNS := {"stop": 0, "fast_forward": 1, "reverse": 2}
 
 class CompactEdge extends Control:
 	func _draw() -> void:
@@ -92,6 +94,7 @@ func _init() -> void:
 	compact_edge = CompactEdge.new()
 	compact_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	design.add_child(compact_edge)
+	printed_face = _texture_rect("PrintedFace", Rect2(Vector2.ZERO, DESIGN_SIZE), design)
 	_update_scale()
 	configure({})
 
@@ -123,7 +126,7 @@ func _update_scale() -> void:
 	clip_contents = compact
 	if is_instance_valid(compact_edge): compact_edge.visible = compact
 	if is_instance_valid(description_label): description_label.visible = not compact
-	custom_minimum_size = Vector2(250, 238 if compact else 350) * card_scale
+	custom_minimum_size = Vector2(250, 268 if compact else 350) * card_scale
 	size = custom_minimum_size
 	if is_instance_valid(design): design.scale = Vector2.ONE * card_scale
 	queue_redraw()
@@ -149,6 +152,13 @@ func configure(value: Dictionary) -> void:
 		sky.fill_to = Vector2(0.5, 1)
 		art = sky
 	illustration.texture = art
+	printed_face.visible = FACE_COLUMNS.has(card.get("id", "")) and art_path.is_empty()
+	if printed_face.visible:
+		var region := AtlasTexture.new()
+		region.atlas = preload("res://assets/cards/time_authority_mana.png")
+		region.region = Rect2(int(FACE_COLUMNS[card.id]) * 592, 0, 592, 888)
+		region.filter_clip = true
+		printed_face.texture = region
 
 func set_selected(value: bool) -> void:
 	selected = value

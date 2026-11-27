@@ -58,9 +58,9 @@ func unlock_time_authority(run: Dictionary, checkpoint: Dictionary) -> bool:
 		return true
 	var candidate = data.duplicate(true)
 	candidate["authority_collection"] = [
-		{"id": "stop", "type": "stop", "title": "停止时间", "source": TIME_SOURCE},
-		{"id": "fast_forward", "type": "fast_forward", "title": "快进时间", "source": TIME_SOURCE},
-		{"id": "reverse", "type": "reverse", "title": "倒退时间", "source": TIME_SOURCE},
+		{"id": "stop", "type": "stop", "title": "时间：静止", "source": TIME_SOURCE},
+		{"id": "fast_forward", "type": "fast_forward", "title": "时间：加速", "source": TIME_SOURCE},
+		{"id": "reverse", "type": "reverse", "title": "时间：倒转", "source": TIME_SOURCE},
 	]
 	candidate["authority_equipped_ids"] = ["stop", "fast_forward", "reverse"]
 	candidate["authority_granted"] = true
