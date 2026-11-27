@@ -1,7 +1,8 @@
 extends Control
 ## Contextual wayfinding only; the world remains responsible for route selection.
-const NARRATION := "前面的路分开了。往上走，也许能看得更远；沿着下面走，说不定会有别的发现。慢慢来，不必急着决定。想回头看看另一条路，随时都可以。"
+const NARRATION := "石廊在这里分开了。按 W 进入内侧高路，按 S 走下路。也可以直接跳跃，落到脚下最高的可达石廊。"
 const FONT = preload("res://assets/fonts/SourceHanSansSC-Regular.otf")
+const Brass = preload("res://scripts/ui/brass/brass.gd")
 var hint: Panel
 var up_text: Label
 var down_text: Label
@@ -27,11 +28,9 @@ func _panel(dimensions: Vector2) -> Panel:
 	var node := Panel.new()
 	node.size = dimensions
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.025,0.045,0.072,0.82)
-	box.border_color = Color(0.72,0.80,0.89,0.65)
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(4)
+	var box := Brass.box(Color(Brass.INK, 0.9), Brass.BRASS, 3)
+	box.shadow_color = Color(0, 0, 0, 0.35)
+	box.shadow_size = 6
 	node.add_theme_stylebox_override("panel",box)
 	add_child(node)
 	return node
@@ -44,7 +43,7 @@ func _label(text: String, origin: Vector2, dimensions: Vector2, parent: Control,
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	node.add_theme_font_override("font",FONT)
 	node.add_theme_font_size_override("font_size",font_size)
-	node.add_theme_color_override("font_color",Color("e3edf6"))
+	node.add_theme_color_override("font_color",Brass.TEXT)
 	parent.add_child(node)
 	return node
 
@@ -56,11 +55,12 @@ func begin_narration() -> void:
 func advance(delta: float, context: Dictionary, screen_position: Vector2, active: bool) -> void:
 	visible = active
 	if not active: return
-	hint.visible = bool(context.get("visible",false))
+	hint.visible = bool(context.get("visible",false)) and Brass.settings().hints_enabled()
+	narration.position = Vector2((size.x - narration.size.x) * 0.5, 40)
 	if hint.visible:
-		hint.position = Vector2(clampf(screen_position.x+55,20,1230),clampf(screen_position.y-255,200,580))
-		up_text.text = "W  ↑  " + str(context.get("up_label","上行"))
-		down_text.text = "S  ↓  " + str(context.get("down_label","下行"))
+		hint.position = Vector2(clampf(screen_position.x+55,20,size.x-hint.size.x-20),clampf(screen_position.y-255,200,size.y-320))
+		up_text.text = "W  " + str(context.up_label)
+		down_text.text = "S  " + str(context.down_label)
 		up_text.visible = not str(context.get("up_label","上行")).is_empty()
 		down_text.visible = not str(context.get("down_label","下行")).is_empty()
 	if narration_remaining > 0.0:

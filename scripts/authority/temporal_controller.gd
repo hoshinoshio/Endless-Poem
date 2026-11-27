@@ -16,9 +16,9 @@ func _init(config: Dictionary = {}) -> void:
 
 static func card_catalog() -> Array:
 	return [
-		{"id": "stop", "title": "停止时间", "icon": "pause", "authority": "time", "description": "使所选对象的局部时间停止 2 秒。"},
-		{"id": "fast_forward", "title": "快进时间", "icon": "forward", "authority": "time", "description": "使所选对象的局部时间加速推进。"},
-		{"id": "reverse", "title": "倒退时间", "icon": "reverse", "authority": "time", "description": "使所选对象回到 3 秒前的状态。"},
+		{"id": "stop", "title": "时间：静止", "icon": "pause", "authority": "time", "description": "催动魔力，凝住目标周围的时间。"},
+		{"id": "fast_forward", "title": "时间：加速", "icon": "forward", "authority": "time", "description": "催动魔力，加快目标周围的时间。"},
+		{"id": "reverse", "title": "时间：倒转", "icon": "reverse", "authority": "time", "description": "催动魔力，让目标周围的时间倒流。"},
 	]
 
 func register_target(id: String, label: String, screen_rect: Callable, capture: Callable, restore: Callable, advance_local: Callable, category: String = "scene") -> bool:
@@ -48,24 +48,48 @@ func select_target(id: String) -> bool:
 	if not apply_card(selected_card, id): return false
 	selected_target = id
 	return true
-func apply_card(card_id: String, id: String) -> bool:
-	if not can_cast(card_id) or not _targets.has(id): return false
+func affected_targets(id: String, mana: float) -> Array[String]:
+	var affected: Array[String] = []
+	if not _targets.has(id): return affected
+	affected.append(id)
+	var primary: Rect2 = _targets[id].rect.call()
+	if not primary.has_area(): return affected
+	var center := primary.get_center()
+	var radius := Config.cast_radius(mana)
+	for other in _targets:
+		if other == id: continue
+		var rect: Rect2 = _targets[other].rect.call()
+		if rect.has_area() and center.distance_to(center.clamp(rect.position, rect.end)) <= radius:
+			affected.append(other)
+	return affected
+
+func apply_card(card_id: String, id: String, mana: float = 1.0) -> bool:
+	if not can_cast(card_id) or not _targets.has(id) or not is_finite(mana) or mana <= 0.0: return false
+	mana = minf(mana, 1.0)
+	var affected := affected_targets(id, mana)
+	cooldowns[card_id] = Config.CARDS[card_id].cooldown
+	selected_target = id
+	for other in affected:
+		_apply_effect(card_id, other, mana)
+	for other in affected:
+		if _targets.has(other):
+			card_applied.emit(card_id, other, _targets[other].category)
+	return true
+
+func _apply_effect(card_id: String, id: String, mana: float) -> void:
 	var target: Dictionary = _targets[id]
 	var config: Dictionary = Config.CARDS[card_id]
 	target.mode = "normal" if card_id == "reverse" else card_id
-	target.remaining = config.duration
+	target.remaining = config.duration * mana
 	if card_id == "reverse":
 		var history: Array = target.history
-		var wanted := world_clock - float(config.rewind)
+		var wanted := world_clock - float(config.rewind) * mana
 		while history.size() > 1 and float(history.back().time) > wanted: history.pop_back()
 		if not history.is_empty():
 			var frame: Dictionary = history.back()
 			target.clock = frame.clock
 			target.restore.call(_copy_state(frame.state))
-	cooldowns[card_id] = config.cooldown
-	selected_target = id
-	card_applied.emit(card_id, id, target.category)
-	return true
+
 func cancel_selection() -> void:
 	selected_card = ""
 	selected_target = ""

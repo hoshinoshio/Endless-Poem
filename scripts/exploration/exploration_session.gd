@@ -1,6 +1,18 @@
 extends Node
 ## Persistent chapter coordinator for the time-authority flow; world owns positions.
 signal return_to_menu
+signal hp_changed(current: int, maximum: int)
+const Brass = preload("res://scripts/ui/brass/brass.gd")
+const W = preload("res://scripts/ui/brass/brass_widgets.gd")
+const UiRoot = preload("res://scripts/ui/brass/ui_root.gd")
+const ScreenStack = preload("res://scripts/ui/brass/screen_stack.gd")
+const SettingsScreen = preload("res://scripts/ui/settings_screen.gd")
+const PauseDashboard = preload("res://scripts/ui/pause_dashboard.gd")
+const StatusBar = preload("res://scripts/ui/status_bar.gd")
+const Map = preload("res://scripts/exploration/chapter_map.gd")
+const HP_MAX = 50
+const EVIDENCE_TOTAL = 3
+const PRIMARY_ACTIONS = ["continue", "repair_device", "dial", "retry", "retry_opening"]
 const World = preload("res://scripts/exploration/exploration_world.gd")
 const Opening = preload("res://scripts/onboarding/opening_sequence.gd")
 const AuthorityTutorial = preload("res://scripts/onboarding/authority_tutorial.gd")
@@ -25,10 +37,12 @@ const NpcAttitude = preload("res://scripts/exploration/npc_attitude.gd")
 var attitude = NpcAttitude.new()
 var hand: Control
 var drag_card := ""
-var hp_bar: ProgressBar
+var cast_mana := 0.0
+var status_bar: Control
+var overlay_layer: CanvasLayer
+var stack
 var _jump = false
 var _autosave = 0.0
-var _ui_elapsed = 0.0
 var _pause_return = "explore"
 var ui_buttons: Dictionary = {}
 var last_error = ""
@@ -44,14 +58,18 @@ func configure(collection_store, new_exploration: bool) -> void:
 	hud = CanvasLayer.new()
 	hud.layer = 150
 	add_child(hud)
-	canvas = Control.new()
-	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var theme = Theme.new()
-	theme.default_font = FONT
-	theme.default_font_size = 21
-	canvas.theme = theme
+	canvas = UiRoot.new()
+	canvas.theme = Brass.theme()
 	hud.add_child(canvas)
+	# Pause and settings live on their own layer above every HUD element.
+	overlay_layer = CanvasLayer.new()
+	overlay_layer.layer = 160
+	add_child(overlay_layer)
+	var overlay_root := UiRoot.new()
+	overlay_root.theme = Brass.theme()
+	overlay_layer.add_child(overlay_root)
+	stack = ScreenStack.new()
+	overlay_root.add_child(stack)
 	if new_exploration and not store.data.get("intro_accepted", false) and not store.data.get("tutorial_completed", false):
 		opening = Opening.new()
 		canvas.add_child(opening)
@@ -103,7 +121,8 @@ func _build_world() -> void:
 	world.enemy_attack_hit.connect(_authority_enemy_hit)
 	world.branch_chosen.connect(_branch_chosen)
 	world.tutorial_event.connect(_tutorial_event)
-	world.checkpoint_requested.connect(func(_p,_r):
+	world.checkpoint_requested.connect(func(_p,r):
+		if is_instance_valid(status_bar): status_bar.set_region(Map.NAMES[clampi(int(r), 0, Map.NAMES.size() - 1)])
 		if mode == "explore": _save_checkpoint())
 	tutorial = AuthorityTutorial.new()
 	canvas.add_child(tutorial)
@@ -121,7 +140,7 @@ func _commit(candidate: Dictionary, metadata: Dictionary = {}) -> bool:
 	if not store.commit_exploration(candidate,safe,metadata):
 		last_error = store.last_error
 		push_warning(last_error)
-		if not is_instance_valid(save_notice): save_notice = _label(last_error,Rect2(350,105,800,65),canvas,20)
+		if not is_instance_valid(save_notice): save_notice = _toast(last_error)
 		else: save_notice.text = last_error
 		return false
 	run = candidate.duplicate(true)
@@ -129,6 +148,7 @@ func _commit(candidate: Dictionary, metadata: Dictionary = {}) -> bool:
 	last_error = ""
 	if is_instance_valid(save_notice): save_notice.queue_free(); save_notice = null
 	if world != null: world.apply_run(run)
+	_update_hud()
 	return true
 
 func _position_into(candidate: Dictionary) -> void:
@@ -171,11 +191,7 @@ func _physics_process(delta: float) -> void:
 		world.set_paused(false)
 		world.set_movement_input(0,false)
 		world.advance_simulation(minf(delta,0.1))
-	_ui_elapsed += delta
 	_update_fork_guidance(delta)
-	if _ui_elapsed > 0.05:
-		_ui_elapsed = 0
-		_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if suspended or mode == "opening": return
@@ -184,6 +200,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key == KEY_ESCAPE:
 			if mode == "explore" and (not drag_card.is_empty() or (is_instance_valid(hand) and not hand.pending.is_empty())):
 				cancel_drag()
+			elif mode == "pause" and stack.screens.size() > 1: stack.back()
 			elif mode in ["pause", "dialog", "device", "device_complete", "inspection", "journal"]: _resume_dialog()
 			elif mode == "explore": show_pause()
 			get_viewport().set_input_as_handled()
@@ -217,66 +234,79 @@ func _mark_fork_guidance_seen() -> void:
 	if store.save_metadata({"fork_guidance_seen":true}):
 		_fork_guidance_seen = true
 
-func _box(bg = Color(0.035,0.065,0.105,0.94)) -> StyleBoxFlat:
-	var box = StyleBoxFlat.new()
-	box.bg_color = bg
-	box.border_color = Color("8499b4")
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(3)
-	return box
-
+## Absolute-position label, used only by the boot error screen before the world exists.
 func _label(text: String, rect: Rect2, parent: Control, font_size = 24) -> Label:
-	var label = Label.new()
-	label.text = text
+	var label := Brass.label(text, font_size)
 	label.position = rect.position
 	label.size = rect.size
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_color_override("font_color",Color("e4ebf4"))
-	label.add_theme_font_size_override("font_size",font_size)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	parent.add_child(label)
 	return label
 
+## Adds an action to the open dialog's footer. Outside a dialog, rect places it absolutely.
 func _button(id: String, text: String, rect: Rect2, callback: Callable, parent: Control) -> Button:
-	var b = Button.new()
-	b.text = text
-	b.position = rect.position
-	b.size = rect.size
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_stylebox_override("normal",_box())
-	b.add_theme_stylebox_override("hover",_box(Color(0.13,0.20,0.29,0.97)))
-	b.add_theme_stylebox_override("pressed",_box(Color(0.2,0.27,0.35,0.98)))
+	var primary: bool = id in PRIMARY_ACTIONS or (id == "menu" and mode == "complete")
+	var b := W.PlateButton.new(text, "primary" if primary else "plate")
+	b.custom_minimum_size = Vector2(maxf(220.0, rect.size.x * 0.8), 56)
 	b.pressed.connect(callback)
-	parent.add_child(b)
+	if parent.has_meta("footer"):
+		var footer: HBoxContainer = parent.get_meta("footer")
+		footer.add_child(b)
+		if primary or footer.get_child_count() == 2: b.grab_focus.call_deferred()
+	else:
+		b.position = rect.position
+		b.size = rect.size
+		parent.add_child(b)
+		b.grab_focus.call_deferred()
 	ui_buttons[id] = b
 	return b
 
-func _bar(rect: Rect2, parent: Control) -> ProgressBar:
-	var b = ProgressBar.new()
-	b.position = rect.position
-	b.size = rect.size
-	b.show_percentage = false
-	b.add_theme_font_size_override("font_size",1)
-	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var background = _box(Color("0b1725"))
-	var fill = _box(Color("83d3dc"))
-	fill.set_border_width_all(0)
-	b.add_theme_stylebox_override("background",background)
-	b.add_theme_stylebox_override("fill",fill)
-	parent.add_child(b)
-	# Apply geometry after its font and styles, avoiding the default text minimum height.
-	b.size = rect.size
-	return b
+## Top-centre brass notice for save errors.
+func _toast(text: String) -> Label:
+	var holder := CenterContainer.new()
+	holder.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	holder.offset_top = 28
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(holder)
+	var frame := W.Frame.new(Vector2(30, 16), 10)
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(frame)
+	var row := Brass.hbox(14)
+	frame.add_child(row)
+	var gear := W.GearIcon.new(10, 9, 0.0)
+	gear.color = Brass.EMBER
+	row.add_child(gear)
+	var label := Brass.label(text, Brass.SIZE_BODY, Brass.TEXT, false)
+	row.add_child(label)
+	label.tree_exiting.connect(holder.queue_free)
+	return label
 
 func _update_hud() -> void:
-	if not is_instance_valid(battle_hud): return
-	if is_instance_valid(hp_bar): hp_bar.value = run.get("hp",50)
+	hp_changed.emit(int(run.get("hp", HP_MAX)), HP_MAX)
+	_update_mana_gauge()
+
+func mana_available() -> float:
+	return clampf(float(run.get("mana", 1.0)), 0.0, 1.0)
+
+func _update_mana_gauge() -> void:
+	if is_instance_valid(status_bar):
+		var reserved := cast_mana if not drag_card.is_empty() else 0.0
+		status_bar.set_mana(mana_available(), reserved, run.get("authority_unlocked", false))
 
 func begin_drag(id: String) -> bool:
-	if suspended or mode != "explore" or not drag_card.is_empty() or not world.temporal.can_cast(id): return false
+	if suspended or mode != "explore" or not drag_card.is_empty() or not world.temporal.can_cast(id) or mana_available() < CardConfig.INITIAL_MANA: return false
+	cast_mana = CardConfig.INITIAL_MANA
 	drag_card = id
-	world.world_time_scale = CardConfig.DRAG_TIME_SCALE
+	world.world_time_scale = Brass.settings().drag_time_scale()
 	return true
+
+func _process(delta: float) -> void:
+	if suspended or mode != "explore" or not run.get("authority_unlocked", false): return
+	if not drag_card.is_empty():
+		cast_mana = minf(mana_available(), cast_mana + delta * CardConfig.CHARGE_PER_SECOND)
+	elif mana_available() < 1.0:
+		run.mana = minf(1.0, mana_available() + delta * CardConfig.MANA_REGEN)
+	_update_mana_gauge()
 
 func release_drag(point: Vector2) -> bool:
 	if drag_card.is_empty(): return false
@@ -285,8 +315,15 @@ func release_drag(point: Vector2) -> bool:
 	# Restore immediately, before card callbacks can open a modal or write progress.
 	drag_card = ""
 	world.world_time_scale = 1.0
-	var success: bool = mode == "explore" and not suspended and world.temporal.apply_card(id, target)
-	if success: world.play_player_action("cast")
+	var previous_mana := mana_available()
+	var success := false
+	if mode == "explore" and not suspended and not target.is_empty():
+		run.mana = maxf(0.0, previous_mana - cast_mana)
+		success = world.temporal.apply_card(id, target, cast_mana)
+		if not success: run.mana = previous_mana
+	if success:
+		world.play_player_action("cast")
+	_update_mana_gauge()
 	if is_instance_valid(hand): hand.finish(id, success)
 	return success
 
@@ -331,6 +368,7 @@ func _persist_attitude(evidence: Array = [], gifts: Array = []) -> bool:
 	run = candidate
 	checkpoint = safe
 	world.apply_run(run)
+	_update_hud()
 	return true
 
 func _clear_dialog() -> void:
@@ -340,8 +378,8 @@ func _clear_dialog() -> void:
 	dialog = null
 	ui_buttons.clear()
 
-func _panel(title: String, body: String = "") -> Control:
-	_clear_dialog()
+## Freezes the world for a menu or dialog, keeping the current camera composition.
+func _freeze() -> void:
 	if is_instance_valid(fork_guidance): fork_guidance.hide()
 	_jump = false
 	world.set_movement_input(0, false)
@@ -349,30 +387,49 @@ func _panel(title: String, body: String = "") -> Control:
 	if is_instance_valid(battle_hud): battle_hud.visible = false
 	if is_instance_valid(tutorial): tutorial.visible = false
 	world.set_paused(true)
-	# A modal freezes the world but retains its current camera composition.
 	world.camera.enabled = true
 	world.camera.force_update_scroll()
+
+func _panel(title: String, body: String = "") -> Control:
+	_clear_dialog()
+	_freeze()
 	dialog = Control.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dialog.mouse_filter = Control.MOUSE_FILTER_STOP
 	canvas.add_child(dialog)
 	var dim = ColorRect.new()
-	dim.color = Color(0.01,0.025,0.05,0.4)
+	dim.color = Color(Brass.INK_SUNK, 0.45)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dialog.add_child(dim)
-	var panel = Panel.new()
-	panel.position = Vector2(170,145)
-	panel.size = Vector2(1100,610)
-	panel.add_theme_stylebox_override("panel",_box(Color(0.025,0.05,0.09,0.9)))
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dialog.add_child(panel)
-	_label(title,Rect2(210,178,1020,55),dialog,32)
-	_label(body,Rect2(215,254,1010,290),dialog,23)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dialog.add_child(center)
+	var frame := W.Frame.new(Vector2(52, 40))
+	frame.custom_minimum_size = Vector2(1000, 0)
+	center.add_child(frame)
+	var col := Brass.vbox(22)
+	frame.add_child(col)
+	col.add_child(W.header(title))
+	if not body.is_empty():
+		var text := Brass.label(body, Brass.SIZE_BODY + 2)
+		text.custom_minimum_size = Vector2(880, 56)
+		text.add_theme_constant_override("line_spacing", 9)
+		col.add_child(text)
+	col.add_child(W.Rule.new())
+	var footer := Brass.hbox(18)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer.add_child(spacer)
+	col.add_child(footer)
+	dialog.set_meta("footer", footer)
 	return dialog
 
 func _resume_dialog() -> void:
 	_clear_dialog()
+	stack.clear()
 	mode = _pause_return if mode == "pause" else "explore"
 	_jump = false
 	world.set_movement_input(0, false)
@@ -455,7 +512,7 @@ func _interact(id: String) -> void:
 func _show_device(completed = false) -> void:
 	mode = "device_complete" if completed else "device"
 	var restored: bool = bool(run.get("authority_unlocked", false))
-	var body = "装置已恢复运转。停止时间、快进时间、倒退时间三张时间权柄已收录。" if restored else "装置的刻度停滞。校准后可以恢复运转，并取得三张时间权柄。"
+	var body = "装置已恢复运转。时间：静止、时间：加速、时间：倒转三张时间权柄已收录。" if restored else "装置的刻度停滞。校准后可以恢复运转，并取得三张时间权柄。"
 	if not restored and int(run.get("authority_tutorial_step", 0)) < 2:
 		body = "装置的刻度停滞。先完成靠近与跳跃练习，再尝试校准。"
 	var p = _panel("装置修复完成" if completed else "已恢复的装置" if restored else "停摆装置", body)
@@ -524,13 +581,31 @@ func select_record(record: String) -> bool:
 func show_pause() -> void:
 	_pause_return = mode
 	mode = "pause"
-	var p = _panel("暂歇")
-	_button("resume","继续探索",Rect2(485,310,470,55),_resume_dialog,p)
-	if _pause_return == "explore":
-		_button("journal","探索手札",Rect2(485,460,470,55),show_journal,p)
-	_button("menu","返回主界面",Rect2(485,625,470,55),leave_to_menu,p)
+	_clear_dialog()
+	_freeze()
+	var dash := PauseDashboard.new()
+	var authority := 3 if bool(run.get("authority_unlocked", false)) else 0
+	dash.configure({"chapter": "第一章 · 失刻星台", "region": Map.NAMES[clampi(world.current_region, 0, Map.NAMES.size() - 1)],
+		"hp": int(run.get("hp", HP_MAX)), "hp_max": HP_MAX, "evidence": store.data.get("evidence", []).size(), "evidence_total": EVIDENCE_TOTAL,
+		"authority": authority, "authority_total": 3},
+		_pause_actions())
+	stack.push(dash)
+
+func _pause_actions() -> Dictionary:
+	var actions := {"resume": _resume_dialog, "settings": show_settings, "menu": leave_to_menu}
+	if _pause_return == "explore": actions.journal = show_journal
+	return actions
+
+func show_settings() -> void:
+	var s := SettingsScreen.new()
+	s.close_requested.connect(close_settings)
+	stack.push(s)
+
+func close_settings() -> void:
+	if not stack.is_empty() and stack.top() is SettingsScreen: stack.pop()
 
 func show_journal() -> void:
+	stack.clear()
 	mode = "journal"
 	var text = "赠礼\n"+"、".join(run.get("gifts_received",[]))+"\n\n已证实\n"+"、".join(store.data.get("evidence",[]))+"\n\n转述 / 待核对\n《观测环刻录》：桥先断，钟后响。\n《暮笙手记》：钟先响，众人想看完星升。\n\n观察时间切片不会改写救援的失败。"
 	var p = _panel("探索手札",text)
@@ -547,6 +622,7 @@ func suspend_session() -> void:
 	cancel_drag()
 	suspended = true
 	hud.visible = false
+	overlay_layer.visible = false
 	if world != null:
 		world.set_paused(true)
 		world.visible = false
@@ -556,6 +632,7 @@ func suspend_session() -> void:
 func resume_session() -> void:
 	suspended = false
 	hud.visible = true
+	overlay_layer.visible = true
 	if world != null:
 		world.visible = true
 		world.set_paused(mode != "explore")
@@ -574,15 +651,22 @@ func _build_hud() -> void:
 	battle_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.add_child(battle_hud)
 	card_buttons.clear()
-	hp_bar = _bar(Rect2(30,854,270,8),battle_hud)
-	hp_bar.max_value = 50
-	hp_bar.value = run.get("hp",50)
+	status_bar = StatusBar.new()
+	battle_hud.add_child(status_bar)
+	_place_status_bar()
+	battle_hud.resized.connect(_place_status_bar)
+	hp_changed.connect(status_bar.set_hp)
+	status_bar.set_region(Map.NAMES[clampi(world.current_region, 0, Map.NAMES.size() - 1)])
 	hand = DragHand.new()
 	battle_hud.add_child(hand)
 	hand.configure(self)
 	hand.visible = bool(run.get("authority_unlocked", false))
 	if run.get("authority_unlocked", false): card_buttons = hand.faces
 	_update_hud()
+
+func _place_status_bar() -> void:
+	if is_instance_valid(status_bar) and is_instance_valid(battle_hud):
+		status_bar.position = Vector2(22, 18)
 
 func _repair_device() -> bool:
 	if run.get("authority_unlocked",false) or int(run.get("authority_tutorial_step",0)) < 2: return false
@@ -593,7 +677,7 @@ func _repair_device() -> bool:
 	if not "stalled_device" in candidate.interactions: candidate.interactions.append("stalled_device")
 	if not store.unlock_time_authority(candidate,candidate):
 		last_error = store.last_error
-		if not is_instance_valid(save_notice): save_notice = _label("装置尚未修复，请重试。",Rect2(350,105,800,65),canvas,20)
+		if not is_instance_valid(save_notice): save_notice = _toast("装置尚未修复，请重试。")
 		return false
 	run = store.data.exploration_run.duplicate(true)
 	checkpoint = store.data.exploration_checkpoint.duplicate(true)

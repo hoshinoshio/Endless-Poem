@@ -18,3 +18,9 @@ __pycache__/
 export_credentials.cfg
 Thumbs.db
 Desktop.ini
+
+# Locally installed agent skills (installed via `npx skills add`).
+# Not shared through git; reinstall locally with `npx skills experimental_install`.
+.agents/
+.claude/
+.skills-lock.json/

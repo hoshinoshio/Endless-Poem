@@ -40,6 +40,8 @@ var side_anchors: Array[Vector2] = []
 var landing_remaining := 0.0
 var jump_elapsed := 0.0
 var side_frame := 0
+var presentation := Node2D.new()
+var floor_route := ""
 var floor_normal := Vector2.UP
 const SPEED := 390.0
 const RUN_SPEED := 624.0
@@ -59,18 +61,19 @@ func _init() -> void:
 	shape.shape = capsule
 	shape.position = Vector2(0,-87.5)
 	add_child(shape)
+	add_child(presentation)
 	visual = Actor.new()
 	visual.configure("player",Assets.build().player,217.0,240.0)
 	visual.set_interactive(false)
-	add_child(visual)
+	presentation.add_child(visual)
 	_build_side_motion()
 	_build_locomotion()
 	_build_continuous_motion()
 	authority_dial = AuthorityDial.new()
 	authority_dial.show_behind_parent = true
 	authority_dial.visible = false
-	add_child(authority_dial)
-	move_child(authority_dial, 0)
+	presentation.add_child(authority_dial)
+	presentation.move_child(authority_dial, 0)
 func set_input(value: float, jump: bool, is_running: bool = false) -> void:
 	axis = clampf(value,-1,1)
 	running = is_running and absf(axis)>0.01
@@ -105,6 +108,7 @@ func advance(delta: float) -> void:
 		if normal.y < -0.5:
 			grounded = true
 			floor_normal = normal
+			floor_route = str(hit.get_collider().get_meta("terrain_id",""))
 		motion = hit.get_remainder().slide(normal)
 		velocity = velocity.slide(normal)
 		if motion.length_squared() < 0.00001:
@@ -116,6 +120,7 @@ func advance(delta: float) -> void:
 			move_and_collide(Vector2(0,12))
 			grounded = true
 			floor_normal = snap.get_normal()
+			floor_route = str(snap.get_collider().get_meta("terrain_id",""))
 			velocity.y = 0
 	if grounded and not was_grounded:
 		landed_count += 1
@@ -255,7 +260,7 @@ func _build_side_motion() -> void:
 	side_sprite.name = "AuthoredSideMotion"
 	side_sprite.centered = false
 	side_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	add_child(side_sprite)
+	presentation.add_child(side_sprite)
 	_advance_side_motion(0.0)
 func _advance_side_motion(delta: float) -> void:
 	if side_sprite == null:
@@ -354,7 +359,7 @@ func _build_continuous_motion() -> void:
 				child.shape.radius = collision_radius
 				child.position = Vector2(0,-collision_height*.5)
 		pixel.name = "PixelPlayer"
-		add_child(pixel)
+		presentation.add_child(pixel)
 		visual.visible = false
 		if side_sprite != null: side_sprite.visible = false
 		return
@@ -376,7 +381,7 @@ func _build_continuous_motion() -> void:
 	if texture == null: return
 	continuous_motion = ContinuousMotion.new()
 	continuous_motion.name = "ContinuousCharacterRig"
-	add_child(continuous_motion)
+	presentation.add_child(continuous_motion)
 	continuous_motion.configure(texture,217.0,config)
 	visual.visible = false
 	if side_sprite != null: side_sprite.visible = false
