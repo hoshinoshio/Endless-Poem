@@ -23,4 +23,6 @@ Desktop.ini
 # Not shared through git; reinstall locally with `npx skills experimental_install`.
 .agents/
 .claude/
-.skills-lock.json/
+skills-lock.json
+AGENTS.md
+Addons/
