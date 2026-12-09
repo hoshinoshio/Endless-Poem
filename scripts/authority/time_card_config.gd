@@ -12,6 +12,7 @@ const HISTORY_LIMIT = 128 # More than 3 seconds at 30 samples per world second.
 const DRAG_TIME_SCALE = 0.05
 
 # Fraction of casting power channelled for this spell.
+const LIGHT_HOLD_GRACE := 0.35
 const INITIAL_MANA := 0.25
 const MANA_REGEN := 0.08
 const CHARGE_PER_SECOND := 0.55
