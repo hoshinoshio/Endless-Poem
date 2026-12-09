@@ -1,19 +1,17 @@
 extends Node2D
 ## Each visual has an explicit local phase; no shader TIME or independent process.
 const Strips = preload("res://scripts/visuals/prop_strips.gd")
+const Map = preload("res://scripts/exploration/chapter_map.gd")
 var world: Node2D
 var objects: Dictionary = {}
 func _init() -> void:
 	for index in 9:
 		objects["cloud_"+str(index)] = {"label":"云层 "+str(index+1),"kind":"cloud","origin":Vector2(500+index*2900,1200+(index%3)*25),"phase":0.0}
-	for id in ["stalled_device","lamp_bridge","lamp_tower"]:
-		var origin := Vector2(1900,1690) if id == "stalled_device" else Vector2(6970,1476) if id == "lamp_bridge" else Vector2(16600,1450)
-		objects[id] = {"label":"停摆装置" if id == "stalled_device" else "灯光","kind":"device" if id == "stalled_device" else "lamp","origin":origin,"phase":0.0}
 	# props_v2 set pieces; each spins on its own local clock so time cards visibly act on it.
-	objects["observation_ring"] = {"label":"观测环","kind":"ring","origin":Vector2(13700,1640),"phase":0.0}
-	objects["telescope"] = {"label":"观测镜筒","kind":"telescope","origin":Vector2(13060,1900),"phase":0.0}
-	objects["tower_clock"] = {"label":"大钟","kind":"clock","origin":Vector2(22900,1330),"phase":0.0}
-	objects["time_anchor"] = {"label":"时间锚","kind":"anchor","origin":Vector2(22900,1900),"phase":0.0}
+	objects["observation_ring"] = {"label":"观测环","kind":"ring","origin":Map.ANCHORS.observation_ring,"phase":0.0}
+	objects["telescope"] = {"label":"观测镜筒","kind":"telescope","origin":Map.ANCHORS.telescope,"phase":0.0}
+	objects["tower_clock"] = {"label":"大钟","kind":"clock","origin":Map.ANCHORS.tower_clock,"phase":0.0}
+	objects["time_anchor"] = {"label":"时间锚","kind":"anchor","origin":Map.ANCHORS.time_anchor,"phase":0.0}
 func capture(id: String) -> Dictionary:
 	return objects[id].duplicate(true)
 func restore(id: String,state: Dictionary) -> void:
@@ -41,8 +39,7 @@ func object_rect(id: String) -> Rect2:
 	return Rect2(origin-Vector2(55,205),Vector2(110,205))
 func _strip(kind: String) -> String:
 	if kind == "anchor":
-		var complete: Array = world.run.get("completed",[])
-		return "anchor_broken" if "boss" in complete else "anchor_cracked" if world.active_encounter == "boss" else "anchor_intact"
+		return "anchor_broken" if world.chapter_night else "anchor_intact"
 	return {"ring":"observation_ring","telescope":"telescope","clock":"clock_face"}.get(kind,"")
 func _draw() -> void:
 	if world == null or not world._authority_mode(): return
@@ -51,7 +48,7 @@ func _draw() -> void:
 		var state: Dictionary = objects[id]
 		var p: Vector2 = state.origin
 		var phase: float = state.phase
-		if absf(p.x-world.player.position.x)>1900: continue
+		if state.get("hidden", false) or absf(p.x-world.camera.position.x)>1900: continue
 		if state.kind == "cloud":
 			p.y += world.camera.position.y-1540.0
 			p.x += sin(phase*0.035)*260.0
@@ -65,8 +62,9 @@ func _draw() -> void:
 			Strips.draw(self,"clock_face",0,p,Vector2(0.5,0.5))
 			# Dial centre is 8 native px below the strip centre; hands are 24-step strips pivoting at their centre.
 			var hub := p+Vector2(0,8*Strips.DISPLAY_SCALE)
-			Strips.draw(self,"clock_hour",int(phase/12.0),hub,Vector2(0.5,0.5))
-			Strips.draw(self,"clock_minute",int(phase),hub,Vector2(0.5,0.5))
+			var night: float = world.night_mix
+			Strips.draw(self, "clock_hour", 17 if night < 0.6 else 19, hub, Vector2(0.5, 0.5))
+			Strips.draw(self, "clock_minute", 23 if night < 0.6 else 0, hub, Vector2(0.5, 0.5))
 		elif state.kind == "lamp" and Strips.has("lamp_lit"):
 			Strips.draw(self,"lamp_lit",int(phase*6),p)
 			draw_circle(p-Vector2(0,186),24,Color(1,0.78,0.46,0.12+sin(phase*1.7)*0.025+pulse*0.035))

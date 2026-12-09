@@ -1,0 +1,32 @@
+@startgantt
+skinparam defaultFontName "Microsoft YaHei"
+printscale weekly with calendar date
+Project starts 2026-09-14
+hide footbox
+[1 问题定义] starts 2026-09-16 and ends 2026-09-29
+[1 问题定义] is colored in #E89E54/#B84A14
+[2 可行性研究] starts 2026-09-23 and ends 2026-10-18
+[2 可行性研究] is colored in #E89E54/#B84A14
+[3 需求分析] starts 2026-10-14 and ends 2026-11-08
+[3 需求分析] is colored in #E89E54/#B84A14
+[4 总体设计（含v1.1修订）] starts 2026-09-30 and ends 2026-11-27
+[4 总体设计（含v1.1修订）] is colored in #C85A17/#8F3609
+[5 详细设计（含v2.1修订）] starts 2026-10-14 and ends 2026-11-27
+[5 详细设计（含v2.1修订）] is colored in #C85A17/#8F3609
+[6 编码和单元测试] starts 2026-10-14 and ends 2026-12-02
+[6 编码和单元测试] is colored in #D97724/#9A440B
+[7 综合测试（自顶向下集成与试玩）] starts 2026-11-04 and ends 2026-12-08
+[7 综合测试（自顶向下集成与试玩）] is colored in #D97724/#9A440B
+[8 软件维护与交付] starts 2026-11-11 and ends 2026-12-16
+[8 软件维护与交付] is colored in #E6A96B/#8F5E32
+[范围确认] happens 2026-09-29
+[技术验证] happens 2026-10-13
+[范围与模型核对] happens 2026-11-03
+[设计阶段评审与v1.1/v2.1修订] happens 2026-11-27
+[第7章实现汇报与阶段提交] happens 2026-11-29
+[内容冻结与探索闭环合并验收] happens 2026-12-02
+[回归通过] happens 2026-12-08
+[版本冻结] happens 2026-12-15
+[最终交付] happens 2026-12-16
+today is 2026-11-27 and is colored in #FDE8C8
+@endgantt

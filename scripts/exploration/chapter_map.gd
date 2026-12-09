@@ -1,95 +1,88 @@
 extends RefCounted
-const SIZE := Vector2(24000,2700)
-const NAMES := ["观测环外缘", "星台阶梯", "事故点", "灯廊岔路", "观测环", "钟楼下层", "钟楼回廊", "时间锚"]
-static func ground_points() -> PackedVector2Array:
-	return PackedVector2Array([Vector2(0,1900),Vector2(900,1900),Vector2(1400,1740),Vector2(1800,1900),Vector2(3500,1900),Vector2(3700,1800),Vector2(3800,1800),Vector2(3920,1900),Vector2(6900,1900),Vector2(7100,2100),Vector2(7200,2100),Vector2(7400,1900),Vector2(9000,1900),Vector2(9500,2100),Vector2(10900,2100),Vector2(11500,1900),Vector2(15000,1900),Vector2(15600,2100),Vector2(17000,2100),Vector2(17700,1900),Vector2(18100,1900),Vector2(18300,1800),Vector2(18500,1800),Vector2(18700,1900),Vector2(24000,1900)])
-static var _paths: Array = []
-static func platform_paths() -> Array:
-	if not _paths.is_empty(): return _paths
-	_paths = [
-		{"id":"tutorial_upper","points":PackedVector2Array([Vector2(2000,1900),Vector2(2120,1790),Vector2(2300,1700),Vector2(2500,1700),Vector2(2700,1900)])},
-		{"id":"stairs_terrace","points":PackedVector2Array([Vector2(3300,1900),Vector2(3500,1720),Vector2(3700,1550),Vector2(3790,1550),Vector2(4140,1900)])},
-		{"id":"bridge_before_deck","points":PackedVector2Array([Vector2(6800,1900),Vector2(6950,1900)])},
-		{"id":"bridge_after_deck","points":PackedVector2Array([Vector2(7300,1900),Vector2(7520,1900)])},
-		{"id":"lamp_middle","points":PackedVector2Array([Vector2(9000,1900),Vector2(9280,1880),Vector2(9780,1750),Vector2(10850,1750),Vector2(11500,1900)])},
-		{"id":"lamp_upper","points":PackedVector2Array([Vector2(9400,1848.8),Vector2(10000,1400),Vector2(10800,1400),Vector2(11200,1830.8)])},
-		{"id":"ring_inner","points":PackedVector2Array([Vector2(11850,1900),Vector2(12050,1720),Vector2(12650,1500),Vector2(13900,1500),Vector2(14500,1900)])},
-		{"id":"tower_upper","points":PackedVector2Array([Vector2(14850,1900),Vector2(15050,1720),Vector2(15700,1450),Vector2(17000,1450),Vector2(17700,1900)])},
-		{"id":"corridor_gallery","points":PackedVector2Array([Vector2(17850,1900),Vector2(18050,1720),Vector2(18550,1470),Vector2(19800,1470),Vector2(20500,1900)])},
-		{"id":"anchor_terrace","points":PackedVector2Array([Vector2(23500,1900),Vector2(23700,1700),Vector2(23950,1700)])}
+
+const SIZE := Vector2(24000, 2700)
+const NAMES := ["观测环外缘与折光止摆室", "望港灯廊", "恒温滴漏塔", "事故断桥", "桥拱检修坊与沉钟回收井", "观测环高台", "报时前廊", "主钟坛"]
+const ANCHORS := {
+	"observation_ring": Vector2(16040, 1620), "telescope": Vector2(15255, 1900),
+	"musheng": Vector2(16600, 1900), "tower_clock": Vector2(22900, 1330),
+	"time_anchor": Vector2(22900, 1900), "boss": Vector2(22150, 1900),
+}
+const HUBS := {
+	"pendulum": Vector2(2760, 1900), "lamp": Vector2(4200, 1900), "tower": Vector2(8250, 1740),
+	"bridge": Vector2(9580, 1900), "forge": Vector2(12480, 1900), "dock": Vector2(14630, 2420),
+	"ring": Vector2(15550, 1900), "corridor": Vector2(18700, 1900),
+}
+const HUB_NAMES := {
+	"pendulum":"折光止摆室", "lamp":"望港灯台", "tower":"恒温滴漏塔", "bridge":"事故断桥",
+	"forge":"桥拱检修坊", "dock":"崖底船坞", "ring":"观测环高台", "corridor":"报时前廊",
+}
+
+static func _points(coords: Array) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	for pair in coords: result.append(Vector2(pair[0], pair[1]))
+	return result
+
+static func ground_sections() -> Array:
+	return [
+		_points([[0,1900],[1960,1900],[2030,2010],[2210,2010],[2320,1900],[4450,1900],[4650,2070],[4880,2070],[5090,1900],[8100,1900],[8200,1740],[8400,1740]]),
+		_points([[9020,1900],[9880,1900],[10000,2080],[10150,2160],[10560,2160],[10720,1900],[13380,1900]]),
+		_points([[13380,2480],[14080,2480],[14250,2420],[14770,2420],[14960,2380]]),
+		_points([[14165,1900],[14960,1900]]),
+		_points([[14960,1900],[24000,1900]]),
 	]
-	# Recessed galleries share one projected curve for drawing and collision.
-	for path in _paths:
-		if path.id in ["bridge_before_deck","bridge_after_deck","anchor_terrace"]: continue
-		var controls: PackedVector2Array = path.points
-		var crest := 0
-		for i in controls.size():
-			if controls[i].y < controls[crest].y: crest = i
-		var end_crest := crest
-		while end_crest+1 < controls.size() and controls[end_crest+1].y == controls[crest].y:
-			end_crest += 1
-		var entry := controls[0]
-		var exit_point := controls[-1]
-		var start_grade := 0.0
-		var end_grade := 0.0
-		if path.id == "lamp_upper":
-			var middle: PackedVector2Array = []
-			for parent in _paths:
-				if parent.id == "lamp_middle": middle = parent.points
-			entry.y = surface_y(middle,entry.x)
-			exit_point.y = surface_y(middle,exit_point.x)
-			start_grade = (surface_y(middle,entry.x+1)-surface_y(middle,entry.x-1))*0.5
-			end_grade = (surface_y(middle,exit_point.x+1)-surface_y(middle,exit_point.x-1))*0.5
-		var samples := PackedVector2Array([entry])
-		_sample_grade(samples,entry,controls[crest],start_grade,0.0)
-		if end_crest != crest: samples.append(controls[end_crest])
-		_sample_grade(samples,controls[end_crest],exit_point,0.0,end_grade)
-		path.points = samples
-	return _paths
 
-static func _sample_grade(points: PackedVector2Array,a: Vector2,b: Vector2,m0: float,m1: float) -> void:
-	var width := b.x-a.x
-	var steps := ceili(width/40.0)
-	for i in range(1,steps+1):
-		var t := float(i)/steps
-		var y := lerpf(a.y,b.y,smoothstep(0,1,t)) + width*t*(1-t)*((1-t)*m0-t*m1)
-		points.append(Vector2(lerpf(a.x,b.x,t),y))
-
-static func surface_y(points: PackedVector2Array,x: float) -> float:
-	if x < points[0].x or x > points[-1].x: return INF
-	var lo := 0
-	var hi := points.size()-1
-	while hi-lo > 1:
-		var mid := (lo+hi)>>1
-		if points[mid].x <= x: lo = mid
-		else: hi = mid
-	return lerpf(points[lo].y,points[hi].y,inverse_lerp(points[lo].x,points[hi].x,x))
-
-static func encounters() -> Dictionary:
-	var out := {}
-	for row in [["tutorial",2780,1900,0],["stairs",4600,1900,1],["patrol",10100,1750,3],["lamp",10200,2100,3],["elite",16400,2100,5],["corridor",19400,1900,6],["boss",22500,1900,7]]:
-		var center := Vector2(row[1],row[2])
-		var width := 1500.0 if row[0] == "boss" else (1000.0 if row[0] == "tutorial" else 1350.0)
-		out[row[0]] = {"rect":Rect2(center-Vector2(width/2,650),Vector2(width,660)),"floor_y":float(row[2]),"spawns":[center+Vector2(220,0),center+Vector2(420,0),center+Vector2(580,0)],"region":int(row[3]),"trigger":center-Vector2(270,0)}
-	out["tutorial"]["trigger"] = Vector2(2710,1900)
-	out["tutorial"]["spawns"] = [Vector2(3000,1900),Vector2(3130,1900),Vector2(3180,1900)]
-	return out
-static func interactions() -> Dictionary:
-	return {"tutorial_lantern":Vector2(1900,1900),"bridge_before":Vector2(6800,1900),"bridge_after":Vector2(7400,1900),"supply_lamp":Vector2(10650,1400),"testimony":Vector2(13200,1900),"supply_tower":Vector2(15900,1450),"rest":Vector2(16600,1450),"anchor_key":Vector2(21500,1900),"final_dial":Vector2(23300,1900)}
-static func gates() -> Array:
-	return [{"x":3300.0,"completed":["tutorial"],"interactions":[],"label":"完成外缘试炼"},{"x":5900.0,"completed":["stairs"],"interactions":[],"label":"完成阶梯遭遇"},{"x":8800.0,"completed":[],"interactions":["bridge_before","bridge_after"],"label":"调查断桥的两个切片"},{"x":14800.0,"completed":[],"interactions":["testimony"],"label":"听取暮笙证词"},{"x":20900.0,"completed":["corridor"],"interactions":[],"label":"通过钟楼回廊"},{"x":22000.0,"completed":[],"interactions":["anchor_key"],"label":"取得锚的钥匙"},{"x":23200.0,"completed":["boss"],"interactions":[],"label":"完成克洛诺斯考核"}]
 static func ground_y(x: float) -> float:
-	var pts := ground_points()
-	for i in range(pts.size()-1):
-		if x >= pts[i].x and x <= pts[i+1].x:
-			return lerpf(pts[i].y,pts[i+1].y,(x-pts[i].x)/(pts[i+1].x-pts[i].x))
+	for section in ground_sections():
+		var y := surface_y(section, x)
+		if y != INF: return y
 	return 1900.0
 
+static func platform_paths() -> Array:
+	return [
+		_path("tutorial_upper","上行高台","",[[1300,1900],[1490,1710],[1700,1710],[1870,1900]]),
+		_path("pendulum_gallery","折光室二层廊桥","",[[2220,1620],[2460,1620],[2560,1640],[2700,1900]], false),
+		_path("lamp_middle","中层检修灯廊","",[[4450,1900],[4760,1860],[5120,1860],[5340,1900]]),
+		_path("lamp_upper","顶层信标室","lamp_middle",[[4590,1882],[4930,1590],[5190,1590],[5300,1893]]),
+		_path("wind_duct","风道检修台","",[[6510,1680],[6740,1680]], false),
+		_path("tower_niche","滴漏塔高龛","",[[7540,1900],[7720,1670],[7940,1670],[8090,1900]]),
+		_path("well_entry","井口踏台","",[[13380,2140],[13590,2140]], false),
+		_path("well_core","沉钟井心台","",[[13875,2200],[14100,2200]], false),
+		_path("well_step","井壁登梯台","",[[14130,2170],[14240,2170]], false),
+		_path("dock_access","船坞井壁侧道","",[[14210,2280],[14410,2350],[14530,2420]], false),
+		_path("ring_inner","观测环内径","",[[15400,1900],[15700,1730],[16050,1730],[16250,1900]]),
+		_path("chime_gallery","报时侧廊","",[[18220,1900],[18420,1730],[18880,1730],[19120,1900]]),
+		_path("altar_terrace","主钟坛阶台","",[[21960,1900],[22160,1760],[22560,1760],[22780,1900]]),
+	]
 
+static func _path(id: String, label: String, parent: String, coords: Array, fork := true) -> Dictionary:
+	var points := _points(coords)
+	return {"id":id, "label":label, "parent":parent, "points":points, "fork":fork, "landing":points[points.size()/2]}
 
 static func fork_paths() -> Array:
-	var out: Array = []
-	for path in platform_paths():
-		if path.id in ["tutorial_upper","stairs_terrace","lamp_middle","lamp_upper","ring_inner","tower_upper","corridor_gallery"]:
-			out.append(path)
-	return out
+	return platform_paths().filter(func(path): return path.fork)
+
+static func parent_route(id: String) -> String:
+	for path in fork_paths():
+		if path.id == id: return path.parent
+	return ""
+
+static func surface_y(points: PackedVector2Array, x: float) -> float:
+	if points.is_empty() or x < points[0].x or x > points[-1].x: return INF
+	for i in range(points.size() - 1):
+		if x <= points[i+1].x:
+			return lerpf(points[i].y, points[i+1].y, inverse_lerp(points[i].x, points[i+1].x, x))
+	return INF
+
+static func encounters() -> Dictionary:
+	var result := {}
+	for row in [["outer_patrol",1590,1900,0,300],["narrow_bridge",3130,1900,1,220],["lamp_patrol",5570,1900,1,360],["canal_patrol",7020,1900,2,380],["bridge_patrol",11320,1900,3,440],["chime_patrol",19520,1900,6,500]]:
+		var center := Vector2(row[1], row[2])
+		var width := float(row[4])
+		result[row[0]] = {"rect":Rect2(center-Vector2(width/2,500),Vector2(width,510)), "floor_y":center.y, "spawns":[center], "region":row[3], "trigger":center}
+	return result
+
+static func interactions() -> Dictionary:
+	return {}
+
+static func gates() -> Array:
+	return []

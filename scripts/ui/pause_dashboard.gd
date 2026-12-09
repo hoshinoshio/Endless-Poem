@@ -134,9 +134,9 @@ class ClockDial extends Control:
 		var sub_r := face_r * 0.2
 		var hp_ratio := float(info.get("hp", 0)) / maxf(1.0, float(info.get("hp_max", 1)))
 		_subdial(_at(c, 0.0, face_r * 0.48), sub_r, "生命", "%d/%d" % [info.get("hp", 0), info.get("hp_max", 0)], hp_ratio, Brass.EMBER if hp_ratio < 0.3 else Brass.PATINA)
-		_subdial(_at(c, 80.0, face_r * 0.5), sub_r, "证据", "%d/%d" % [info.get("evidence", 0), info.get("evidence_total", 0)], float(info.get("evidence", 0)) / maxf(1.0, float(info.get("evidence_total", 1))), Brass.BRASS_HI)
+		_subdial(_at(c, 80.0, face_r * 0.5), sub_r, "线索", "%d/%d" % [info.get("evidence", 0), info.get("evidence_total", 0)], float(info.get("evidence", 0)) / maxf(1.0, float(info.get("evidence_total", 1))), Brass.BRASS_HI)
 		var auth := int(info.get("authority", 0))
-		_subdial(_at(c, 140.0, face_r * 0.5), sub_r, "权柄", "%d/%d" % [auth, info.get("authority_total", 3)] if auth > 0 else "未得", float(auth) / maxf(1.0, float(info.get("authority_total", 3))), Brass.TIME_BLUE)
+		_subdial(_at(c, 140.0, face_r * 0.5), sub_r, "权柄", "%d/%d" % [auth, info.get("authority_total", 3)], float(auth) / maxf(1.0, float(info.get("authority_total", 3))), Brass.TIME_BLUE)
 		# Hands at 6:47.
 		var minute_a := TAU * 47.0 / 60.0 - PI / 2
 		var hour_a := TAU * (6.0 + 47.0 / 60.0) / 12.0 - PI / 2

@@ -6,7 +6,9 @@ var last_error = ""
 
 const TIME_RULESET = "time_authority_v2"
 const TIME_SOURCE = "authority:stalled_device"
-const AUTHORITY_FIELDS = ["authority_collection", "authority_equipped_ids", "authority_granted", "active_ruleset", "claimed_rewards"]
+const CARDS := ["stop", "fast_forward", "reverse"]
+const TITLES := ["时间：静止", "时间：加速", "时间：倒转"]
+const AUTHORITY_FIELDS = ["authority_collection", "authority_equipped_ids", "authority_granted", "active_ruleset", "claimed_rewards", "unlocked_cards"]
 
 func initialize_time_authority(path: String = "") -> bool:
 	if not path.is_empty(): save_path = path
@@ -25,13 +27,33 @@ func initialize_time_authority(path: String = "") -> bool:
 			last_error = "存档格式无效，原文件已保留"
 			return false
 		loaded = parsed.duplicate(true)
-	# Saves from any other ruleset are discarded; there are no players to migrate.
-	if str(loaded.get("active_ruleset", "")) != TIME_RULESET: loaded = {}
 	var candidate = loaded.duplicate(true)
-	for field in ["claimed_rewards", "authority_collection", "authority_equipped_ids"]:
-		if not candidate.has(field): candidate[field] = []
-	if not candidate.has("authority_granted"): candidate["authority_granted"] = false
+	if not candidate.has("unlocked_cards"):
+		candidate["unlocked_cards"] = CARDS.duplicate() if bool(candidate.get("authority_granted", false)) else []
+	var normalized: Array = []
+	for id in CARDS:
+		if id in candidate["unlocked_cards"]: normalized.append(id)
+	candidate["unlocked_cards"] = normalized
 	candidate["active_ruleset"] = TIME_RULESET
+	for field in ["story_clues", "story_oral_records", "story_items", "story_relics", "bookmarks", "visited_hubs"]:
+		if not candidate.has(field): candidate[field] = []
+	for field in ["journal_slots", "npc_story", "story_flags", "story_puzzles"]:
+		if not candidate.has(field): candidate[field] = {}
+	var defaults := {"intro_refusal_count":0, "ending_tier":"", "trial_combat_passed":false, "pending_ending":"", "chapter_completed":false, "record_choice":"", "perfect_epilogue":false}
+	for field in defaults:
+		if not candidate.has(field):
+			candidate[field] = defaults[field]
+	var legacy_records := {"观测环刻录": "observatory_log", "暮笙手记": "musheng_notes"}
+	var saved_record := str(candidate.get("record_choice", ""))
+	if legacy_records.has(saved_record):
+		candidate["record_choice"] = legacy_records[saved_record]
+	for field in ["exploration_run", "exploration_checkpoint"]:
+		if candidate.has(field) and not candidate[field].has("chapter1_layout"):
+			candidate[field]["position"] = [200, 1900]
+			candidate[field]["region"] = 0
+			candidate[field]["completed"] = []
+			candidate[field]["interactions"] = []
+			candidate[field]["chapter1_layout"] = true
 	if candidate != loaded and not _write(candidate):
 		data = loaded
 		return false
@@ -40,39 +62,32 @@ func initialize_time_authority(path: String = "") -> bool:
 	return true
 
 func get_authority_loadout() -> Array:
-	var by_id: Dictionary = {}
-	for card in data.get("authority_collection", []):
-		by_id[str(card.get("id", ""))] = card
-	var result: Array = []
-	for id in data.get("authority_equipped_ids", []):
-		if by_id.has(id): result.append(by_id[id].duplicate(true))
+	var result := []
+	for id in data.get("unlocked_cards", []):
+		result.append({"id": id, "type": id, "title": TITLES[CARDS.find(id)]})
 	return result
 
-func unlock_time_authority(run: Dictionary, checkpoint: Dictionary) -> bool:
-	if str(data.get("active_ruleset", "")) != TIME_RULESET:
-		last_error = "时间权柄存档尚未初始化"
-		return false
-	# Idempotent retries must not roll a later checkpoint back to the repair device.
-	if bool(data.get("authority_granted", false)):
+func unlock_authority_card(card_id: String, run: Dictionary, checkpoint: Dictionary, metadata: Dictionary = {}) -> bool:
+	if card_id in data.get("unlocked_cards", []):
 		last_error = ""
 		return true
+	var cards: Array = data.get("unlocked_cards", []).duplicate()
+	if cards.size() >= CARDS.size() or card_id != CARDS[cards.size()]:
+		last_error = "权柄铭刻的解锁顺序无效"
+		return false
+	cards.append(card_id)
 	var candidate = data.duplicate(true)
-	candidate["authority_collection"] = [
-		{"id": "stop", "type": "stop", "title": "时间：静止", "source": TIME_SOURCE},
-		{"id": "fast_forward", "type": "fast_forward", "title": "时间：加速", "source": TIME_SOURCE},
-		{"id": "reverse", "type": "reverse", "title": "时间：倒转", "source": TIME_SOURCE},
-	]
-	candidate["authority_equipped_ids"] = ["stop", "fast_forward", "reverse"]
-	candidate["authority_granted"] = true
-	if not candidate["claimed_rewards"].has(TIME_SOURCE): candidate["claimed_rewards"].append(TIME_SOURCE)
-	var repaired_run = run.duplicate(true)
-	var repaired_checkpoint = checkpoint.duplicate(true)
-	for value in [repaired_run, repaired_checkpoint]:
-		value["authority_unlocked"] = true
-		value["authority_granted"] = true
-	candidate["exploration_run"] = repaired_run
-	candidate["exploration_checkpoint"] = repaired_checkpoint
+	_merge_metadata(candidate, metadata)
+	candidate["unlocked_cards"] = cards
+	candidate["exploration_run"] = run.duplicate(true)
+	candidate["exploration_checkpoint"] = checkpoint.duplicate(true)
 	return _commit(candidate)
+
+func _merge_metadata(candidate: Dictionary, metadata: Dictionary) -> void:
+	for key in metadata:
+		if key in AUTHORITY_FIELDS: continue
+		if key == "record_choice" and not str(candidate.get(key, "")).is_empty(): continue
+		candidate[key] = metadata[key]
 
 func save_metadata(metadata: Dictionary) -> bool:
 	var candidate = data.duplicate(true)

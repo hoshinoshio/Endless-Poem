@@ -9,10 +9,18 @@ func _ready() -> void:
 	preview_path = "user://drag_cast_preview_%d.json" % Time.get_ticks_usec()
 	var preview_store := Store.new()
 	preview_store.initialize_time_authority(preview_path)
-	var fixture := {"active":true,"ruleset":"time_authority_v2","authority_unlocked":true,"authority_tutorial_step":3,"position":[350,600],"region":0,"hp":50,"completed":[],"interactions":[]}
-	preview_store.unlock_time_authority(fixture,fixture)
+	var fixture := {"active":true,"chapter1_layout":true,"position":[350,600],"region":0,"hp":50,"completed":[],"interactions":[]}
+	for id in Store.CARDS: preview_store.unlock_authority_card(id,fixture,fixture)
 	configure(preview_store,false)
-	debug_label = _label("",Rect2(28,146,1100,160),canvas,18)
+	debug_label = Label.new()
+	debug_label.position = Vector2(28,146)
+	debug_label.add_theme_font_size_override("font_size",18)
+	canvas.add_child(debug_label)
+	world.temporal.card_applied.connect(func(card, target, _category):
+		if target != "musheng": return
+		var result: Dictionary = attitude.apply(target, CardConfig.CARDS[card].nature.npc)
+		persist_story()
+		if result.changed: hand.show_reaction(result.tier,target))
 	if "--capture-preview" in OS.get_cmdline_user_args(): _capture.call_deferred()
 func _process(delta: float) -> void:
 	super._process(delta)
@@ -24,8 +32,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var key: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
 		if key in [KEY_F1,KEY_F2,KEY_F3,KEY_F4]:
 			var result: Dictionary = attitude.apply("musheng", ["harm","debuff","neutral","buff"][key - KEY_F1])
-			_persist_attitude()
-			world.set_npc_hostile(bool(attitude.entry("musheng").hostile))
+			persist_story()
 			if result.changed: hand.show_reaction(result.tier)
 			return
 	super._unhandled_input(event)
@@ -51,7 +58,6 @@ func _capture() -> void:
 	print("DRAG_CAST_PREVIEW_CAPTURE=",error_string(error))
 	get_tree().quit(0 if error == OK else 1)
 func _exit_tree() -> void:
-	super._exit_tree()
 	for suffix in ["", ".bak", ".tmp"]:
 		var absolute := ProjectSettings.globalize_path(preview_path + suffix)
 		if FileAccess.file_exists(absolute): DirAccess.remove_absolute(absolute)

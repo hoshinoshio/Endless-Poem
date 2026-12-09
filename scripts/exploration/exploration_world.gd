@@ -9,9 +9,11 @@ var gallery_depth := 0.0
 var _fork_bodies: Dictionary = {}
 signal encounter_requested(encounter_id: String)
 signal interaction_requested(event_id: String)
-signal tutorial_event(event: String, data: Dictionary)
 signal checkpoint_requested(position: Vector2, region: int)
 signal enemy_attack_hit(enemy_id: String, attack_id: String, damage: int)
+const ChapterProps = preload("res://scripts/story/chapter1_world_props.gd")
+var story_props
+var focus_cast := false
 const Map = preload("res://scripts/exploration/chapter_map.gd")
 const Player = preload("res://scripts/exploration/exploration_player.gd")
 const Actor = preload("res://scripts/world/combat_actor.gd")
@@ -33,39 +35,33 @@ var run: Dictionary = {}
 signal world_advanced(delta: float)
 signal forced_cancel
 var world_time_scale := 1.0
-var npc_hostile := false
-var npc_escape_remaining := 0.0
-var npc_escape_direction := 1.0
 var elapsed := 0.0
 var paused := false
 var current_region := 0
+var history_region := 0
 var active_encounter := ""
 var nearest_interaction := ""
 var time_slice := "before"
 var chapter_night := false
 var night_mix := 0.0
-var observer_npc: Node2D
-var _npc_size := Vector2.ZERO
-var _npc_fit := 1.0
-var _npc_clock := 0.0
+var night_transition: Tween
 var terrain: Array = []
 var gate_bodies: Array = []
 var previews: Dictionary = {}
-var suppressed: Dictionary = {}
-var tutorial_seen: Dictionary = {}
 var branch_visits: Dictionary = {}
 var missing_assets: Array = []
 var _encounters := Map.encounters()
-var _interactions := Map.interactions()
 var _gates := Map.gates()
 var _configured := false
-var _last_landings := 0
 var _camera_position := Vector2.ZERO
+const BRIDGE_VISTA_DURATION := 1.5
+var _vista_remaining := 0.0
+var _vista_offset := Vector2.ZERO
 var _font = preload("res://assets/fonts/SourceHanSansSC-Regular.otf")
 var _module: Texture2D
 var _background_material: ShaderMaterial
 var _backgrounds: Array[Sprite2D] = []
-func configure(value: Dictionary) -> void:
+func configure(value: Dictionary, story = null, session = null) -> void:
 	if _configured:
 		apply_run(value)
 		var pos: Array = value.get("position",[200,1900])
@@ -100,9 +96,9 @@ func configure(value: Dictionary) -> void:
 		_backgrounds.append(bg)
 	if ResourceLoader.exists("res://assets/exploration/terrace_modules.png"):
 		_module = load("res://assets/exploration/terrace_modules.png")
-	_add_terrain("ground",Map.ground_points(),false)
-	if _authority_mode():
-		_add_terrain("device_low_terrace",PackedVector2Array([Vector2(1760,1690),Vector2(2050,1690)]),true)
+	for section: PackedVector2Array in Map.ground_sections():
+		var roof := section[0].x == 14165.0
+		_add_terrain("dock_roof" if roof else "ground",section,false,70.0 if roof else 800.0)
 	for path in Map.platform_paths():
 		_add_terrain(path.id,path.points,true)
 	for gate in _gates:
@@ -130,10 +126,18 @@ func configure(value: Dictionary) -> void:
 	var position_data: Array = run.get("position",[200,1900])
 	set_player_position(Vector2(position_data[0],position_data[1]))
 	_create_previews()
-	_create_observer_npc()
-	_setup_time_targets()
+	_setup_time_targets(story != null)
+	if story != null:
+		story_props = ChapterProps.new()
+		add_child(story_props)
+		story_props.configure(self, story, session)
+		temporal.card_applied.connect(story_props.card_applied)
+		temporal.boundary_probed.connect(story_props.boundary_probe)
 	apply_run(value)
-func _add_terrain(id: String, points: PackedVector2Array, platform: bool) -> void:
+func _fork_ids() -> Array:
+	return Map.fork_paths().map(func(path): return path.id)
+
+func _add_terrain(id: String, points: PackedVector2Array, platform: bool, thickness := 800.0) -> void:
 	terrain.append({"id":id,"points":points,"platform":platform})
 	for i in range(points.size()-1):
 		var a := points[i]
@@ -143,13 +147,13 @@ func _add_terrain(id: String, points: PackedVector2Array, platform: bool) -> voi
 		body.collision_layer = 1
 		body.collision_mask = 0
 		var shape := CollisionPolygon2D.new()
-		var depth := 45.0 if platform else 800.0
+		var depth := 45.0 if platform else thickness
 		shape.polygon = PackedVector2Array([a,b,b+Vector2(0,depth),a+Vector2(0,depth)])
 		shape.one_way_collision = platform
 		shape.one_way_collision_margin = 10.0
 		body.add_child(shape)
 		add_child(body)
-		if id in ForkNavigation.LABELS:
+		if id in _fork_ids():
 			if not _fork_bodies.has(id): _fork_bodies[id] = []
 			_fork_bodies[id].append(body)
 		body.set_meta("terrain_id",id)
@@ -157,7 +161,7 @@ func _create_previews() -> void:
 	var assets := Assets.build()
 	for id in _encounters:
 		var actor := Actor.new()
-		var kind := "boss" if id == "boss" else "elite" if id == "elite" else "afterimage" if id == "lamp" else "guard"
+		var kind := "afterimage"
 		actor.configure("preview_"+id,assets.enemies[kind],280.0 if id == "boss" else 210.0,260.0)
 		actor.set_interactive(false)
 		actor.position = _encounters[id].spawns[0]
@@ -166,39 +170,26 @@ func _create_previews() -> void:
 		previews[id] = actor
 func apply_run(value: Dictionary) -> void:
 	run = value.duplicate(true)
-	if _authority_mode():
-		_interactions.erase("tutorial_lantern")
-		_interactions["stalled_device"] = Vector2(1900,1690)
-	else:
-		_interactions = Map.interactions()
-	temporal.set_unlocked(_authority_mode() and bool(run.get("authority_unlocked",false)))
-	if player != null: player.set_authority_unlocked(temporal.is_unlocked)
-	if run.has("chapter_night"):
-		set_chapter_night(bool(run.chapter_night))
-	if run.has("time_slice"):
-		set_time_slice(str(run.time_slice))
-	var complete: Array = run.get("completed",[])
-	for id in previews:
-		previews[id].visible = not id in complete and id != active_encounter
-	for i in _gates.size():
-		gate_bodies[i].get_child(0).disabled = _gate_open(_gates[i])
+	for id in run.get("completed", []):
+		if previews.has(id): previews[id].hide()
+	if story_props != null:
+		temporal.unlocked_cards.assign(story_props.story.unlocked_cards)
+		set_time_slice(str(story_props.p.get("slice", "before")))
+	player.set_authority_unlocked(temporal.is_unlocked)
 	queue_redraw()
+
 func _gate_open(gate: Dictionary) -> bool:
-	for id in ([] if _authority_mode() else gate.completed):
-		if not id in run.get("completed",[]):
-			return false
 	for id in gate.interactions:
-		if not id in run.get("interactions",[]):
-			return false
+		if not id in run.get("interactions", []): return false
 	return true
+
 func set_paused(value: bool) -> void:
 	if value:
+		cancel_bridge_vista()
 		world_time_scale = 1.0
 		forced_cancel.emit()
 	paused = value
 	temporal.set_paused(value)
-	if camera != null:
-		camera.enabled = not value
 	if player != null and value:
 		player.set_input(0,false)
 		player.jump_queued = false
@@ -213,8 +204,9 @@ func set_movement_input(axis: float, jump_pressed: bool, running: bool = false) 
 				axis = float(fork_navigation.active.axis)
 		player.set_input(axis,jump_pressed,running)
 func advance_simulation(sim_delta: float) -> void:
-	if paused or player == null or sim_delta <= 0:
+	if paused or focus_cast or player == null or sim_delta <= 0:
 		return
+	var real_delta := sim_delta
 	sim_delta *= world_time_scale
 	world_advanced.emit(sim_delta)
 	for fx in _fx.duplicate():
@@ -235,135 +227,91 @@ func advance_simulation(sim_delta: float) -> void:
 		player.position.x = clampf(player.position.x,30,23970)
 		remaining -= dt
 	elapsed += sim_delta
-	night_mix = move_toward(night_mix,1.0 if chapter_night else 0.0,sim_delta/3.0)
-	if observer_npc != null:
-		if not _authority_mode():
-			_advance_npc(sim_delta)
-		observer_npc.modulate.a = clampf((player.position.x-12400.0)/500.0,0,1)
 	if _background_material != null:
 		_background_material.set_shader_parameter("battle_time",elapsed)
-		_background_material.set_shader_parameter("night_amount",night_mix)
 	for actor in previews.values():
 		if actor.visible and not _authority_mode():
 			actor.advance(sim_delta)
 			actor.modulate.a = 0.62
-	var camera_y: float = player.position.y-320.0 if player.grounded else clampf(camera.position.y,player.position.y-370.0,player.position.y+120.0)
+	var follow_y := camera.position.y - _vista_offset.y
+	var camera_y: float = player.position.y-320.0 if player.grounded else clampf(follow_y,player.position.y-370.0,player.position.y+120.0)
 	if _authority_mode():
 		# Keep the character and interactable scenery above the authority card panel.
-		camera_y = player.position.y-170.0 if player.grounded else clampf(camera.position.y,player.position.y-220.0,player.position.y+120.0)
+		camera_y = player.position.y-170.0 if player.grounded else clampf(follow_y,player.position.y-220.0,player.position.y+120.0)
 	var camera_x: float = player.position.x+100.0
 	camera.zoom = Vector2.ONE
 	if active_encounter != "":
 		camera.zoom = Vector2.ONE * minf(1.0,1440.0/(_encounters[active_encounter].rect.size.x+260.0))
 		camera_x = _encounters[active_encounter].rect.get_center().x
 		camera_y = float(_encounters[active_encounter].floor_y)-100.0/camera.zoom.y if player.grounded else clampf(camera.position.y,player.position.y-100.0,player.position.y+150.0)
-	camera_y = lerpf(camera.position.y,camera_y,1.0-exp(-sim_delta*13.0))
+	camera_y = lerpf(follow_y,camera_y,1.0-exp(-sim_delta*13.0))
 	_camera_position = Vector2(camera_x,camera_y)
-	camera.position = _camera_position
+	var had_vista := _vista_remaining > 0.0 or _vista_offset != Vector2.ZERO
+	if _vista_remaining > 0.0:
+		if player.position.x >= 910 and player.position.x <= 1080:
+			_vista_remaining = maxf(0.0, _vista_remaining - real_delta)
+			var progress := 1.0 - _vista_remaining / BRIDGE_VISTA_DURATION
+			_vista_offset = Vector2(76, -42) * sin(PI * progress) ** 2 if _vista_remaining > 0.0 else Vector2.ZERO
+		else:
+			_vista_remaining = 0.0
+	if _vista_remaining <= 0.0 and _vista_offset != Vector2.ZERO:
+		_vista_offset = _vista_offset.move_toward(Vector2.ZERO, real_delta * 340.0)
+	camera.position = _camera_position + _vista_offset
+	if had_vista: camera.force_update_scroll()
 	for bg in _backgrounds:
 		bg.position.y = 1500.0+(camera.position.y-1580.0)*0.6
 	if player.position.y > 2600:
-		set_player_position(Vector2(maxf(200,player.position.x-200),Map.ground_y(player.position.x)-5))
-	_update_tutorial()
+		var retreat_x := 8320.0 if player.position.x > 8400 and player.position.x < 9020 else maxf(200,player.position.x-200)
+		set_player_position(Vector2(retreat_x, Map.ground_y(retreat_x)-5))
+	if story_props != null: story_props.advance(sim_delta)
 	_update_regions_and_triggers()
 	queue_redraw()
-func _update_tutorial() -> void:
-	var p := player.position
-	if p.x >= 650 and not tutorial_seen.has("walked"):
-		tutorial_seen.walked = true
-		tutorial_event.emit("walked",{"position":p})
-	if player.landed_count > _last_landings and p.x >= 650 and not tutorial_seen.has("jump_landed") and tutorial_seen.has("walked"):
-		# Initial spawn contact does not qualify as a tutorial jump.
-		if tutorial_seen.has("airborne") and (not _authority_mode() or (p.x>=1760 and p.x<=2050 and absf(p.y-1690)<10)):
-			tutorial_seen.jump_landed = true
-			tutorial_event.emit("jump_landed",{"position":p})
-	if player.velocity.y < -100 and tutorial_seen.has("walked"):
-		tutorial_seen.airborne = true
-	_last_landings = player.landed_count
-	if p.x > 2300 and p.x < 2680:
-		branch_visits["tutorial_upper" if p.y<1800 else "tutorial_lower"] = true
-	if p.x >= 2700 and int(run.get("tutorial_step",0)) >= 3 and not tutorial_seen.has("fork_completed") and "tutorial_lantern" in run.get("interactions",[]) and (branch_visits.has("tutorial_upper") or branch_visits.has("tutorial_lower")):
-		tutorial_seen.fork_completed = true
-		tutorial_event.emit("fork_completed",{"position":p,"routes":branch_visits.keys()})
+
+func start_bridge_vista() -> void:
+	if world_time_scale < 0.99: return
+	_vista_remaining = BRIDGE_VISTA_DURATION
+
+func cancel_bridge_vista() -> void:
+	_vista_remaining = 0.0
+	if _vista_offset == Vector2.ZERO: return
+	camera.position -= _vista_offset
+	_vista_offset = Vector2.ZERO
+	camera.force_update_scroll()
+	for bg in _backgrounds:
+		bg.position.y = 1500.0 + (camera.position.y - 1580.0) * 0.6
 func _update_regions_and_triggers() -> void:
 	var p := player.position
-	var next_region := clampi(int(p.x/3000.0),0,7)
+	if player.grounded and not str(player.floor_route).is_empty(): branch_visits[player.floor_route] = true
+	var next_region := clampi(int(p.x / 3000.0), 0, 7)
+	var next_room := 0 if p.x < 3240 else next_region
+	if next_room != history_region:
+		temporal.reset_room_history()
+		history_region = next_room
 	if next_region != current_region:
 		current_region = next_region
-		if not is_branch_travelling(): checkpoint_requested.emit(p,current_region)
+		if player.grounded and not is_branch_travelling(): checkpoint_requested.emit(p, current_region)
 	nearest_interaction = available_interaction_id()
-	# Only physical floor contact inside the route counts as a visit.
-	if player.grounded and p.x > 9800 and p.x < 10800:
-		var route := "upper" if p.y < 1550 else "middle" if p.y < 1900 else "lower"
-		branch_visits["lamp_"+route] = true
-	if player.grounded and p.x > 15600 and p.x < 17000:
-		branch_visits["tower_upper" if p.y < 1750 else "tower_lower"] = true
-	for id in suppressed.keys():
-		if p.distance_to(_encounters[id].trigger)>800:
-			suppressed.erase(id)
-	if _authority_mode() or active_encounter != "" or int(run.get("tutorial_step",0)) < 4:
-		return
-	for id in _encounters:
-		if id in run.get("completed",[]) or suppressed.has(id):
-			continue
-		if p.distance_to(_encounters[id].trigger)<145 and player.grounded:
-			suppressed[id] = true
-			encounter_requested.emit(id)
-			break
-func _interaction_position(id: String) -> Vector2:
-	if id == "testimony" and observer_npc != null:
-		return observer_npc.position
-	return _interactions.get(id,Vector2.ZERO)
 
-func _interaction_available(id: String) -> bool:
-	if id == "testimony" and npc_hostile: return false
-	if _authority_mode() and id == "stalled_device":
-		if int(run.get("authority_tutorial_step",0)) < 2 or not player.grounded or absf(player.position.y-1690)>10 or player.position.x<1760 or player.position.x>2050: return false
-	if id == "final_dial" and not _authority_mode() and not "boss" in run.get("completed",[]):
-		return false
-	return true
+func _interaction_position(id: String) -> Vector2:
+	return story_props.hotspot_position(id) if story_props != null else Vector2.ZERO
 
 func available_interaction_id() -> String:
-	if paused or player == null or active_encounter != "": return ""
-	var nearest := ""
-	var distance_limit := 180.0
-	for id in _interactions:
-		if not _interaction_available(id): continue
-		var distance: float = player.position.distance_to(_interaction_position(id))
-		if distance < distance_limit:
-			nearest = id
-			distance_limit = distance
-	return nearest
+	if paused or focus_cast or player == null or story_props == null: return ""
+	return story_props.nearest(player.position)
 
 func proximity_interaction() -> Dictionary:
 	var id := available_interaction_id()
 	if id.is_empty(): return {"visible":false,"id":"","key":"","world_position":Vector2.ZERO}
-	var offset := 250.0
-	if id == "testimony": offset = 157.0
-	elif id == "stalled_device": offset = 172.0
-	return {"visible":true,"id":id,"key":"E","world_position":_interaction_position(id)-Vector2(0,offset)}
-
-func set_npc_hostile(value: bool) -> void:
-	if value and not npc_hostile:
-		npc_escape_remaining = 180.0
-		npc_escape_direction = 1.0 if observer_npc.position.x >= player.position.x else -1.0
-	npc_hostile = value
-	temporal.set_category("musheng", "monster" if value else "npc")
+	return {"visible":true,"id":id,"key":"E","world_position":_interaction_position(id)-Vector2(0,235)}
 
 func interact() -> void:
-	# Recheck physical proximity on the input frame; a cached hint cannot authorize interaction.
 	var id := available_interaction_id()
-	nearest_interaction = id
-	if id.is_empty(): return
-	if id == "testimony" and observer_npc is PixelActor:
-		observer_npc.set_motion_state("talk",Vector2.ZERO,observer_npc.facing)
-		observer_npc._sample()
-	interaction_requested.emit(id)
-	if id == "tutorial_lantern":
-		tutorial_event.emit("investigated",{"interaction":id,"position":player.position})
+	if not id.is_empty(): interaction_requested.emit(id)
+
 func get_player_position() -> Vector2:
 	return player.position if player != null else Vector2(200,1900)
 func set_player_position(value: Vector2) -> void:
+	cancel_bridge_vista()
 	if player == null:
 		return
 	fork_navigation.adopt_position(value)
@@ -371,10 +319,11 @@ func set_player_position(value: Vector2) -> void:
 	player.position = value
 	_set_gallery_depth(_floor_depth() if not fork_navigation.selected.is_empty() else 0.0)
 	current_region = clampi(int(value.x/3000.0),0,7)
+	history_region = 0 if value.x < 3240 else current_region
 	player.velocity = Vector2.ZERO
 	player.grounded = false
 	if camera != null:
-		camera.position = value+Vector2(100,-320)
+		camera.position = value+Vector2(100,-170 if _authority_mode() else -320)
 func get_player_hitbox() -> Rect2:
 	return player.hitbox() if player != null else Rect2()
 func get_encounter_spec(id: String) -> Dictionary:
@@ -398,7 +347,6 @@ func finish_encounter(id: String) -> void:
 func leave_encounter(id: String) -> void:
 	active_encounter = ""
 	camera.zoom = Vector2.ONE
-	suppressed[id] = true
 	apply_run(run)
 func get_player_visual():
 	return player.visual if player != null else null
@@ -411,50 +359,10 @@ func get_gate_state() -> Array:
 		out.append({"x":gate.x,"open":_gate_open(gate),"label":gate.label})
 	return out
 func presentation_state() -> Dictionary:
-	return {"region":current_region,"region_name":Map.NAMES[current_region],"position":get_player_position(),"grounded":player.grounded if player!=null else false,"animation":(player.visual.animation_state if player.action_remaining>0 else player.animation) if player!=null else "idle","platforms":terrain.size(),"branches":branch_visits.duplicate(),"nearest_interaction":nearest_interaction,"active_encounter":active_encounter,"gates":get_gate_state(),"missing_resources":missing_assets,"elapsed":elapsed,"paused":paused,"side_frame":player.side_frame if player!=null else -1,"side_motion":player.side_sprite!=null if player!=null else false,"authored_terrain":_module!=null,"time_slice":time_slice,"chapter_night":chapter_night,"night_mix":night_mix,"npc_ready":observer_npc!=null,"camera_position":camera.position if camera!=null else Vector2.ZERO}
+	return {"region":current_region,"region_name":Map.NAMES[current_region],"position":get_player_position(),"grounded":player.grounded if player!=null else false,"animation":(player.visual.animation_state if player.action_remaining>0 else player.animation) if player!=null else "idle","platforms":terrain.size(),"branches":branch_visits.duplicate(),"nearest_interaction":nearest_interaction,"active_encounter":active_encounter,"gates":get_gate_state(),"missing_resources":missing_assets,"elapsed":elapsed,"paused":paused,"side_frame":player.side_frame if player!=null else -1,"side_motion":player.side_sprite!=null if player!=null else false,"authored_terrain":_module!=null,"time_slice":time_slice,"chapter_night":chapter_night,"night_mix":night_mix,"npc_ready":story_props != null and story_props.actors.has("musheng"),"camera_position":camera.position if camera!=null else Vector2.ZERO}
 func _draw() -> void:
 	# Stone silhouettes follow exactly the physics surfaces, including slopes.
 	_draw_arcades()
-	_draw_bridge_slice()
-	# Reuse the approved module's actual lamp; the encounter changes its light only.
-	var lamp_position := Vector2(10650,2100)
-	var lamp_lit := bool(run.get("lamp_lit",false))
-	if Strips.has("lamp_lit"):
-		Strips.draw(self,"lamp_lit" if lamp_lit else "lamp_unlit",int(elapsed*6),lamp_position)
-	elif _module != null:
-		draw_texture_rect_region(_module,Rect2(lamp_position-Vector2(30,216),Vector2(68,216)),Rect2(385,387,149,474),Color.WHITE if lamp_lit else Color(0.32,0.34,0.42))
-	else:
-		draw_line(lamp_position,lamp_position+Vector2(0,-175),Color("776b63"),8)
-	if lamp_lit:
-		draw_circle(lamp_position+Vector2(0,-175),25,Color(0.98,0.75,0.42,0.45+0.15*sin(elapsed*2)))
-		draw_arc(lamp_position+Vector2(0,-175),34,0,TAU,24,Color(0.95,0.8,0.55,0.65),2)
-	for sign in [{"position":Vector2(9070,1520),"text":"↑ 上层补给"},{"position":Vector2(9600,1650),"text":"中层巡逻桥 →"},{"position":Vector2(9480,2200),"text":"下层未点亮的灯 →"},{"position":Vector2(6800,2260),"text":"桥下检修通道 →"},{"position":Vector2(15080,1510),"text":"↑ 补给 · 休整"},{"position":Vector2(15630,2200),"text":"整点卫兵 →"}]:
-		draw_string(_font,sign.position,sign.text,HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("d6c9a8"))
-	for id in _interactions:
-		var p: Vector2 = _interactions[id]
-		if id == "testimony" and observer_npc != null:
-			continue
-		if _authority_mode() and id == "stalled_device": continue
-		if Strips.has("lamp_lit"):
-			Strips.draw(self,"lamp_lit",int(elapsed*6+p.x),p)
-		elif _module != null:
-			draw_texture_rect_region(_module,Rect2(p-Vector2(30,216),Vector2(68,216)),Rect2(385,387,149,474))
-		else:
-			draw_line(p,p+Vector2(0,-130),Color("8a745a"),8)
-		if _authority_mode(): continue
-		var glow := 0.4+0.2*sin(elapsed*2+p.x)
-		draw_circle(p+Vector2(0,-175),20,Color(0.98,0.75,0.42,glow))
-		draw_arc(p+Vector2(0,-175),29,0,TAU,24,Color(0.95,0.8,0.55,0.65),2)
-	for i in _gates.size():
-		if _module != null:
-			var pillar_pos := Vector2(_gates[i].x,Map.ground_y(_gates[i].x))
-			draw_texture_rect_region(_module,Rect2(pillar_pos-Vector2(170,300),Vector2(134,300)),Rect2(1228,373,219,490))
-			draw_texture_rect_region(_module,Rect2(pillar_pos+Vector2(36,-300),Vector2(134,300)),Rect2(1228,373,219,490))
-		if not _gate_open(_gates[i]):
-			var p := Vector2(_gates[i].x,Map.ground_y(_gates[i].x))
-			draw_line(p,p+Vector2(0,-420),Color(0.55,0.72,0.9,0.35),10)
-			if player != null and absf(player.position.x-p.x)<550:
-				draw_string(_font,p+Vector2(-240,-430),_gates[i].label,HORIZONTAL_ALIGNMENT_LEFT,-1,23,Color("d6d6ea"))
 	if active_encounter != "":
 		var boundary: Rect2 = _encounters[active_encounter].rect
 		for x in [boundary.position.x,boundary.end.x]:
@@ -478,6 +386,9 @@ func _draw_interaction_key() -> void:
 	box.set_corner_radius_all(4)
 	draw_style_box(box,Rect2(center-Vector2(19,19),Vector2(38,38)))
 	draw_string(_font,center+Vector2(-18,8),"E",HORIZONTAL_ALIGNMENT_CENTER,36,23,Color("eff4fa"))
+	if story_props != null:
+		var text: String = story_props.hotspot_label(prompt.id)
+		draw_string(_font,center+Vector2(-180,46),text,HORIZONTAL_ALIGNMENT_CENTER,360,19,Color("#ffe0a2"))
 
 
 
@@ -487,7 +398,7 @@ func _draw_arcades() -> void:
 	for index in range(terrain.size()-1,-1,-1):
 		var entry: Dictionary = terrain[index]
 		var points: PackedVector2Array = entry.points
-		var recessed: bool = entry.id in ForkNavigation.LABELS
+		var recessed: bool = entry.id in _fork_bodies
 		var scale_factor := 0.77 if recessed else 1.0
 		var span := ARCADE.get_width()*scale_factor
 		var tint := Color(0.79,0.83,0.95) if recessed else Color.WHITE
@@ -501,15 +412,16 @@ func _draw_arcades() -> void:
 				var foot := Map.ground_y(x)+5.0
 				if foot > y:
 					draw_texture_rect(PIER,Rect2(x-17,y,34,foot-y),false,Color(0.65,0.69,0.82))
-		var height := (68.0 if entry.platform else 311.0)*scale_factor
+		var height := (68.0 if entry.platform or entry.id == "dock_roof" else 311.0)*scale_factor
 		for i in range(points.size()-1):
 			var a := points[i]
 			var b := points[i+1]
-			var x := maxf(a.x,view_x-1600)
+			var start := maxf(a.x,view_x-1600)
 			var limit := minf(b.x,view_x+1600)
-			while x < limit-0.01:
-				var tile := floorf(x/span)
-				var end := minf(limit,(tile+1)*span)
+			for tile in range(floori(start / span), ceili(limit / span)):
+				var x := maxf(start, tile * span)
+				var end := minf(limit, (tile + 1) * span)
+				if end - x <= 0.01: continue
 				var l := a.lerp(b,inverse_lerp(a.x,b.x,x))
 				var r := a.lerp(b,inverse_lerp(a.x,b.x,end))
 				var u := (x-tile*span)/span
@@ -517,26 +429,10 @@ func _draw_arcades() -> void:
 				var bottom := height/(311.0*scale_factor)
 				var drop := Vector2(0,height)
 				draw_polygon(PackedVector2Array([l,r,r+drop,l+drop]),PackedColorArray([tint]),PackedVector2Array([Vector2(u,0),Vector2(v,0),Vector2(v,bottom),Vector2(u,bottom)]),ARCADE)
-				if not entry.platform:
+				if not entry.platform and entry.id != "dock_roof":
 					for row in 5:
 						var base := drop+Vector2(0,row*120)
 						draw_polygon(PackedVector2Array([l+base,r+base,r+base+Vector2(0,120),l+base+Vector2(0,120)]),PackedColorArray([Color(0.63,0.64,0.75).darkened(row*0.08)]),PackedVector2Array([Vector2(u,0),Vector2(v,0),Vector2(v,1),Vector2(u,1)]),MASONRY)
-				x = end
-func _draw_bridge_strips() -> void:
-	# Deck top sits 48 native px below the strip top; the span's left edge stays at x=6500.
-	var top_left := Vector2(6500,1500-48.0*Strips.DISPLAY_SCALE)
-	var size := Strips.frame_size("bridge_whole")*Strips.DISPLAY_SCALE
-	var at := top_left+Vector2(size.x/2,size.y)
-	Strips.draw(self,"bridge_pier",0,Vector2(6500+size.x/2,2100))
-	if time_slice == "after":
-		Strips.draw(self,"bridge_left",0,at+Vector2(0,10))
-		Strips.draw(self,"bridge_right",0,at+Vector2(40,38),Vector2(0.5,1),Color(0.85,0.85,0.92))
-		Strips.draw(self,"lantern_smashed",0,Vector2(6820,1900))
-		Strips.draw(self,"ribbon",int(elapsed*9),Vector2(7020,1488),Vector2(0.25,0.35))
-	else:
-		Strips.draw(self,"bridge_whole",0,at,Vector2(0.5,1),Color(1,1,1,0.55) if time_slice=="anchored" else Color.WHITE)
-		Strips.draw(self,"lantern_intact",0,Vector2(6820,1900))
-		Strips.draw(self,"ribbon",int(elapsed*9),Vector2(7020,1460),Vector2(0.25,0.35))
 func _on_card_applied(card_id: String, target_id: String, _category: String) -> void:
 	if not Strips.has("fx_cast_bolt"): return
 	var rect: Rect2 = temporal.get_presentation().targets.get(target_id,{}).get("screen_rect",Rect2())
@@ -552,88 +448,41 @@ func _on_card_applied(card_id: String, target_id: String, _category: String) -> 
 func set_time_slice(slice: String) -> void:
 	time_slice = "after" if slice in ["after","bridge_after","钟鸣后"] else "anchored" if slice in ["anchored","anchor","锚定时"] else "before"
 	queue_redraw()
-func _draw_bridge_slice() -> void:
-	# This historical bridge is safely behind the traversable terrace. Only art changes.
-	if Strips.has("bridge_whole"):
-		_draw_bridge_strips()
-	elif time_slice != "after":
-		draw_texture_rect_region(_module,Rect2(Vector2(6500,1450),Vector2(1100,315)),Rect2(919,100,831,238))
-		draw_texture_rect_region(_module,Rect2(Vector2(6970,1260),Vector2(68,216)),Rect2(385,387,149,474))
-	else:
-		draw_set_transform(Vector2(6500,1450),0.09)
-		draw_texture_rect_region(_module,Rect2(Vector2.ZERO,Vector2(540,315)),Rect2(919,100,390,238))
-		draw_set_transform(Vector2(7150,1535),-0.12)
-		draw_texture_rect_region(_module,Rect2(Vector2.ZERO,Vector2(540,315)),Rect2(1360,100,390,238))
-		draw_set_transform(Vector2.ZERO)
-		for i in 5:
-			var point := Vector2(7070+i*63,1680+i*37)
-			draw_set_transform(point,float(i)*0.27-0.3)
-			draw_texture_rect_region(_module,Rect2(Vector2.ZERO,Vector2(65,38)),Rect2(170+i*55,125,110,55))
-			draw_set_transform(Vector2.ZERO)
-		draw_set_transform(Vector2(7170,1805),1.1)
-		draw_texture_rect_region(_module,Rect2(Vector2.ZERO,Vector2(42,70)),Rect2(407,430,88,150))
-		draw_set_transform(Vector2.ZERO)
-		for i in 7:
-			var point := Vector2(7150+i*17,1855+(i%3)*9)
-			draw_colored_polygon(PackedVector2Array([point,point+Vector2(13,-8),point+Vector2(18,3)]),Color(0.75,0.6,0.3,0.65))
-	var label := "钟鸣后 · 断裂的事故石桥" if time_slice=="after" else "锚定时 · 留存的桥影" if time_slice=="anchored" else "落日前 · 完好的事故石桥"
-	draw_string(_font,Vector2(6650,1390),label,HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color("e1d7bb"))
-func _create_observer_npc() -> void:
-	var pixel := PixelActor.new()
-	if pixel.configure_key("musheng"):
-		observer_npc = pixel
-		pixel.name = "MushengPixelObserver"
-		pixel.authority_unlocked = false
-		pixel.position = Vector2(13280,1900)
-		_npc_size = Vector2(48,64)
-		_npc_fit = float(pixel.display_scale)
-		add_child(pixel)
-		return
-	pixel.free()
-	var path := "res://assets/exploration/observer_npc.png"
-	if not ResourceLoader.exists(path):
-		return
-	var texture := load(path) as Texture2D
-	var image := texture.get_image()
-	if image.is_compressed():
-		image.decompress()
-	var bounds := image.get_used_rect()
-	if not bounds.has_area():
-		return
-	var frame := AtlasTexture.new()
-	frame.atlas = texture
-	frame.region = Rect2(bounds)
-	frame.filter_clip = true
-	var legacy := Sprite2D.new()
-	observer_npc = legacy
-	observer_npc.name = "MushengObserver"
-	legacy.texture = frame
-	legacy.centered = false
-	_npc_size = Vector2(bounds.size)
-	_npc_fit = 225.0/_npc_size.y
-	observer_npc.scale = Vector2.ONE*_npc_fit
-	observer_npc.position = Vector2(13280,1900)-Vector2(_npc_size.x*_npc_fit/2,225)
-	add_child(observer_npc)
-
-
-
-
-
-
 func set_chapter_night(value: bool = true) -> void:
 	chapter_night = value
 	run.chapter_night = value
+	if value: temporal.reset_target("beacon_counter")
+	if night_transition != null: night_transition.kill()
+	night_transition = create_tween()
+	night_transition.tween_method(_set_night_mix, night_mix, 1.0 if value else 0.0, 3.0)
 	queue_redraw()
+
+func _set_night_mix(value: float) -> void:
+	night_mix = value
+	if _background_material != null: _background_material.set_shader_parameter("night_amount", value)
+	if ambient != null: ambient.queue_redraw()
+	queue_redraw()
+
+func view_story_shot(point: Vector2) -> void:
+	camera.position = point
+	camera.force_update_scroll()
+	for bg in _backgrounds:
+		bg.position.y = 1500.0 + (point.y - 1580.0) * 0.6
+	queue_redraw()
+	if ambient != null: ambient.queue_redraw()
+	if story_props != null: story_props.queue_redraw()
 
 
 func _authority_mode() -> bool:
-	return str(run.get("ruleset","")) == "time_authority_v2"
+	return true
 
 func _screen_rect(rect: Rect2) -> Rect2:
 	var transform := get_canvas_transform()
-	return Rect2(transform*rect.position, rect.size*transform.get_scale())
+	var screen := Rect2(transform*rect.position, rect.size*transform.get_scale())
+	return screen if get_viewport_rect().grow(40).intersects(screen) else Rect2()
 
-func _setup_time_targets() -> void:
+func _setup_time_targets(chapter_story: bool) -> void:
+	temporal.project_world_point = func(point: Vector2): return get_canvas_transform() * point
 	ambient = Ambient.new()
 	ambient.world = self
 	ambient.z_index = -10
@@ -645,65 +494,20 @@ func _setup_time_targets() -> void:
 		_enemy_attack_serials[id] = 0
 		actor.set_motion_state("idle",Vector2.ZERO,-1.0)
 		_enemy_initial[id] = _capture_enemy(id)
-		temporal.register_target("enemy_"+id,"巡逻者 · "+id,func(): return _screen_rect(Rect2(actor.position-Vector2(90,220),Vector2(180,220))) if actor.visible else Rect2(),func(): return _capture_enemy(id),func(state): _restore_enemy(id,state),func(dt): _advance_enemy(id,dt),"monster")
+		temporal.register_target("enemy_"+id,"巡逻者 · "+id,func(): return _screen_rect(Rect2(actor.position-Vector2(90,220),Vector2(180,220))) if actor.visible and not focus_cast else Rect2(),func(): return _capture_enemy(id),func(state): _restore_enemy(id,state),func(dt): _advance_enemy(id,dt),"monster")
 	for id in ambient.objects:
-		temporal.register_target(id,ambient.objects[id].label,func(): return _screen_rect(ambient.object_rect(id)),func(): return ambient.capture(id),func(state): ambient.restore(id,state),func(dt): ambient.advance_local(id,dt),"scene")
-	temporal.register_target("musheng","暮笙",func(): return _screen_rect(_npc_world_rect()),func(): return _capture_npc(),func(value): _restore_npc(value),func(dt): _advance_npc(dt),"npc")
+		if chapter_story and id == "telescope":
+			ambient.objects[id].hidden = true
+			continue
+		temporal.register_target(id,ambient.objects[id].label,func(): return Rect2() if focus_cast else _screen_rect(ambient.object_rect(id)),func(): return ambient.capture(id),func(state): ambient.restore(id,state),func(dt): ambient.advance_local(id,dt),"scene")
 	temporal.card_applied.connect(_on_card_applied)
-	temporal.register_target("player","月璃",func(): return _screen_rect(player.hitbox()),func(): return _capture_player(),func(state): _restore_player(state),func(dt): _advance_player_local(dt),"hero")
-
-func _pose_npc() -> void:
-	if observer_npc == null: return
-	if observer_npc is PixelActor:
-		observer_npc._sample()
-		return
-	var breath := 1.0+sin(_npc_clock*1.8)*0.007
-	observer_npc.scale = Vector2(_npc_fit,_npc_fit*breath)
-	observer_npc.position = Vector2(13280,1900)-Vector2(_npc_size.x*_npc_fit/2,_npc_size.y*_npc_fit*breath)
-
-func _npc_world_rect() -> Rect2:
-	if observer_npc == null: return Rect2()
-	if observer_npc is PixelActor:
-		var anchor: Vector2 = observer_npc.frame_anchor
-		var fit := float(observer_npc.display_scale)
-		var left: float = -anchor.x if observer_npc.facing>=0 else anchor.x-48.0
-		return Rect2(observer_npc.position+Vector2(left,-anchor.y)*fit,Vector2(48,64)*fit)
-	return Rect2(observer_npc.position,_npc_size*observer_npc.scale)
-
-func _capture_npc() -> Dictionary:
-	var value := {"clock":_npc_clock}
-	if observer_npc is PixelActor:
-		value["position"] = observer_npc.position
-		value["rig"] = _capture_rig(observer_npc)
-	return value
-
-func _restore_npc(value: Dictionary) -> void:
-	_npc_clock = float(value.clock)
-	if observer_npc is PixelActor and value.has("rig"):
-		observer_npc.position = value.get("position",observer_npc.position)
-		_restore_rig(observer_npc,value.rig)
-	else: _pose_npc()
-
-func _advance_npc(delta: float) -> void:
-	if delta<=0 or observer_npc==null: return
-	var travel := minf(npc_escape_remaining, delta * 90.0)
-	if npc_hostile:
-		npc_escape_remaining -= travel
-		observer_npc.position.x += travel * npc_escape_direction
-		if observer_npc is PixelActor: observer_npc.set_motion_state("walk" if travel > 0.0 else "idle", Vector2(npc_escape_direction * 90.0, 0), npc_escape_direction)
-	_npc_clock += delta
-	if observer_npc is PixelActor:
-		if observer_npc.state=="talk":
-			var clip: Dictionary = observer_npc.animations.get("talk",{})
-			if clip.is_empty() or observer_npc.state_time>=clip.frames.size()/float(clip.fps):
-				observer_npc.set_motion_state("idle",Vector2.ZERO,observer_npc.facing)
-		observer_npc.advance(delta,0.0)
-	else: _pose_npc()
+	temporal.register_target("player","月璃",func(): return Rect2() if focus_cast else _screen_rect(player.hitbox()),func(): return _capture_player(),func(state): _restore_player(state),func(dt): _advance_player_local(dt),"hero")
 
 func _capture_player() -> Dictionary:
 	var state := {}
 	for key in ["position","velocity","grounded","facing","stride_phase","elapsed","run_blend","animation","jump_elapsed","landing_remaining","idle_authority_phase","idle_authority_pulse","action_remaining","action_animation","authority_idle_elapsed","authority_gesture_elapsed","authority_intensity"]:
 		state[key] = player.get(key)
+	state["trace_position"] = player.hitbox().get_center()
 	state["gallery_depth"] = gallery_depth
 	state["fork_navigation"] = fork_navigation.capture()
 	if player.continuous_motion != null: state["rig"] = _capture_rig(player.continuous_motion)
@@ -711,7 +515,7 @@ func _capture_player() -> Dictionary:
 
 func _restore_player(state: Dictionary) -> void:
 	for key in state:
-		if key not in ["rig","fork_navigation","gallery_depth"]: player.set(key,state[key])
+		if key not in ["rig","fork_navigation","gallery_depth","trace_position"]: player.set(key,state[key])
 	_set_gallery_depth(float(state.get("gallery_depth",0.0)))
 	if state.has("rig") and player.continuous_motion != null:
 		_restore_rig(player.continuous_motion,state.rig)
@@ -731,6 +535,7 @@ func _advance_player_local(delta: float) -> void:
 func _capture_enemy(id: String) -> Dictionary:
 	var state: Dictionary = _enemy_states[id].duplicate(true)
 	state.position = previews[id].position
+	state.trace_position = state.position - Vector2(0,110)
 	state.feedback = {}
 	for key in ["motion_state","motion_velocity","motion_facing","animation_state","animation_elapsed","feedback_remaining","_frame_clock","_frame_index","_idle_clock","_idle_index"]:
 		state.feedback[key] = previews[id].get(key)
@@ -774,8 +579,8 @@ func _advance_enemy(id: String,delta: float) -> void:
 	actor.modulate.a = 0.9
 
 func _enemy_surface(origin: Vector2) -> PackedVector2Array:
-	var best := Map.ground_points()
-	var best_distance := absf(_surface_y(best,origin.x)-origin.y)
+	var best := PackedVector2Array()
+	var best_distance := INF
 	for entry in terrain:
 		var points: PackedVector2Array = entry.points
 		if origin.x < points[0].x or origin.x > points[-1].x: continue
@@ -793,7 +598,8 @@ func _surface_y(points: PackedVector2Array,x: float) -> float:
 
 func _enemy_bounds(state: Dictionary) -> Vector2:
 	var points: PackedVector2Array = state.surface
-	var bounds := Vector2(maxf(points[0].x+28,float(state.origin.x)-650),minf(points[-1].x-28,float(state.origin.x)+650))
+	var reach: float = 100.0 if state.origin.x > 3000 and state.origin.x < 3240 else 245.0 if state.origin.x < 1850 else 460.0
+	var bounds := Vector2(maxf(points[0].x+28,float(state.origin.x)-reach),minf(points[-1].x-28,float(state.origin.x)+reach))
 	for gate in _gates:
 		if _gate_open(gate): continue
 		if float(gate.x)<float(state.origin.x): bounds.x = maxf(bounds.x,float(gate.x)+42)
@@ -847,7 +653,7 @@ func _step_enemy(id: String,delta: float) -> void:
 				var left: float = actor.position.x+20 if state.facing>0 else actor.position.x-165
 				var swipe := Rect2(left,actor.position.y-75,145,65)
 				if same_layer and player.position.x>=bounds.x and player.position.x<=bounds.y and swipe.intersects(get_player_hitbox()):
-					enemy_attack_hit.emit(id,id+":"+str(state.serial),2 if id=="tutorial" else 3)
+					enemy_attack_hit.emit(id,id+":"+str(state.serial),2 if id=="outer_patrol" else 3)
 					if paused: return
 			if float(state.state_time)>=0.32: _enemy_transition(id,"recover")
 		"recover":
@@ -896,7 +702,7 @@ func _sync_fork_collisions() -> void:
 	if player == null: return
 	for id in _fork_bodies:
 		for body in _fork_bodies[id]:
-			if fork_navigation.selected.has(id) or (id == "lamp_middle" and fork_navigation.selected.has("lamp_upper")):
+			if fork_navigation.selected.has(id) or fork_navigation.selected.keys().any(func(route): return Map.parent_route(route) == id):
 				player.remove_collision_exception_with(body)
 			else: player.add_collision_exception_with(body)
 
@@ -916,7 +722,7 @@ func _advance_fork_player(delta: float) -> void:
 			var route: Dictionary = fork_navigation.active
 			if (player.position.x-float(route.target_x))*float(route.axis)>=0:
 				if route.lower:
-					landed = "lamp_middle" if route.id=="lamp_upper" else ""
+					landed = Map.parent_route(route.id)
 				fork_navigation.active.clear()
 				player.set_input(fork_navigation.manual_axis,false)
 		if fork_navigation.active.is_empty() and fork_navigation.select(landed if landed in _fork_bodies else ""):

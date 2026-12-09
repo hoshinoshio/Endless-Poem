@@ -1,6 +1,5 @@
 extends RefCounted
 const Map = preload("res://scripts/exploration/chapter_map.gd")
-const LABELS := {"tutorial_upper":"星台上径", "stairs_terrace":"阶梯平台", "lamp_middle":"中层巡逻桥", "lamp_upper":"上层补给", "ring_inner":"观测环内径", "tower_upper":"钟楼上层", "corridor_gallery":"回廊平台"}
 var paths := Map.fork_paths()
 var selected: Dictionary = {}
 var jumping := false
@@ -23,11 +22,11 @@ func proximity(position: Vector2, grounded: bool) -> Dictionary:
 			var gap: float = position.distance_to(endpoint)
 			if on_ramp: gap = absf(position.x-endpoint.x)*0.4
 			if gap >= distance: continue
-			# Upper lamp joins the middle bridge; its endpoints are genuine common floors.
-			if path.id == "lamp_upper" and not selected.has("lamp_middle") and not selected.has("lamp_upper"): continue
+			# Nested routes join the parent surface at their endpoints.
+			if not str(path.parent).is_empty() and not selected.has(path.parent) and not selected.has(path.id): continue
 			if not on_ramp and absf(position.y-endpoint.y)>35.0: continue
 			distance = gap
-			nearest = {"visible":true,"id":str(path.id),"world_position":endpoint-Vector2(0,220),"up_label":str(LABELS[path.id]),"down_label":"中层巡逻桥" if path.id == "lamp_upper" else "下层道路","points":points,"side":side,"on_ramp":on_ramp,"along":along}
+			nearest = {"visible":true,"id":str(path.id),"world_position":endpoint-Vector2(0,220),"up_label":str(path.label),"down_label":"返回下层廊桥" if not str(path.parent).is_empty() else "下层道路","parent":path.parent,"points":points,"side":side,"on_ramp":on_ramp,"along":along}
 	return nearest
 
 func begin(hint: Dictionary, direction: int, position: Vector2) -> bool:
@@ -38,7 +37,7 @@ func begin(hint: Dictionary, direction: int, position: Vector2) -> bool:
 	if direction == 1 and not hint.on_ramp:
 		# Explicit lower choice follows the common ground rather than a ramp.
 		active = {"id":hint.id,"direction":direction,"target_x":endpoint.x+float(hint.along)*330.0,"axis":float(hint.along),"lower":true}
-		select("lamp_middle" if hint.id == "lamp_upper" else "")
+		select(hint.parent)
 	else:
 		var target_x: float = endpoint.x if direction == 1 else endpoint.x+float(hint.along)*280.0
 		active = {"id":hint.id,"direction":direction,"target_x":target_x,"axis":signf(target_x-position.x),"lower":direction == 1}
