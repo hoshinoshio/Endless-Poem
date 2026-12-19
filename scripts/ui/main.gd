@@ -40,6 +40,8 @@ func _ready():
 	ui.add_child(stack)
 	load_progress()
 	show_start_menu()
+	if store.needs_legacy_migration:
+		_show_legacy_migration_modal()
 
 func show_start_menu():
 	if is_instance_valid(exploration_session):
@@ -52,14 +54,63 @@ func show_start_menu():
 	start_menu.action_requested.connect(_start_menu_action)
 	start_menu.focus_default.call_deferred()
 
+func _has_active_progress() -> bool:
+	return is_instance_valid(exploration_session) or bool(store.data.get("exploration_run", {}).get("active", false))
+
 func _start_menu_action(action: String):
 	match action:
-		"new": start_exploration_session(true)
+		"new":
+			if _has_active_progress():
+				_show_new_exploration_confirm()
+			else:
+				start_exploration_session(true)
 		"continue": continue_session_exploration()
 		"authority": show_time_authority_collection()
 		"journal": show_journal()
 		"settings": show_settings()
 		"quit": get_tree().quit()
+
+func _show_new_exploration_confirm() -> void:
+	close_overlay()
+	var body := modal("确认重新开始", 760.0)
+	body.add_child(Brass.label("检测到当前已有进行中的探索进度。重新开始将开启新会话，是否先保留现有进度？", Brass.SIZE_BODY, Brass.TEXT))
+	var actions := Brass.hbox(16)
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	var cancel_btn := W.PlateButton.new("取消（保留现有进度）", "quiet")
+	cancel_btn.custom_minimum_size = Vector2(220, 50)
+	cancel_btn.pressed.connect(close_overlay)
+	var confirm_btn := W.PlateButton.new("确认重新开始", "primary")
+	confirm_btn.custom_minimum_size = Vector2(200, 50)
+	confirm_btn.pressed.connect(func():
+		close_overlay()
+		start_exploration_session(true))
+	actions.add_child(cancel_btn)
+	actions.add_child(confirm_btn)
+	body.add_child(actions)
+	cancel_btn.grab_focus.call_deferred()
+
+func _show_legacy_migration_modal() -> void:
+	close_overlay()
+	var body := modal("检测到旧规则版本存档", 780.0)
+	body.add_child(Brass.label(store.legacy_reason, Brass.SIZE_BODY, Brass.TEXT))
+	body.add_child(Brass.label("在您明确确认前，系统不会改写原存档文件。", Brass.SIZE_NOTE, Brass.TEXT_MUTED))
+	var actions := Brass.hbox(16)
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	var cancel_btn := W.PlateButton.new("保留原档返回（取消）", "quiet")
+	cancel_btn.custom_minimum_size = Vector2(220, 50)
+	cancel_btn.pressed.connect(close_overlay)
+	var migrate_btn := W.PlateButton.new("备份原档并迁移", "primary")
+	migrate_btn.custom_minimum_size = Vector2(200, 50)
+	migrate_btn.pressed.connect(func():
+		if store.migrate_legacy_save():
+			close_overlay()
+			show_start_menu()
+		else:
+			body.add_child(Brass.label(store.last_error, Brass.SIZE_NOTE, Brass.BRASS_HI)))
+	actions.add_child(cancel_btn)
+	actions.add_child(migrate_btn)
+	body.add_child(actions)
+	cancel_btn.grab_focus.call_deferred()
 
 func continue_session_exploration():
 	if is_instance_valid(exploration_session):

@@ -3,6 +3,8 @@ extends RefCounted
 var save_path = "user://chapter_one.json"
 var data: Dictionary = {}
 var last_error = ""
+var needs_legacy_migration := false
+var legacy_reason := ""
 
 const TIME_RULESET = "time_authority_v2"
 const TIME_SOURCE = "authority:stalled_device"
@@ -10,23 +12,16 @@ const CARDS := ["stop", "fast_forward", "reverse"]
 const TITLES := ["时间：静止", "时间：加速", "时间：倒转"]
 const AUTHORITY_FIELDS = ["authority_collection", "authority_equipped_ids", "authority_granted", "active_ruleset", "claimed_rewards", "unlocked_cards"]
 
-func initialize_time_authority(path: String = "") -> bool:
-	if not path.is_empty(): save_path = path
-	var absolute = ProjectSettings.globalize_path(save_path)
-	if not FileAccess.file_exists(absolute) and FileAccess.file_exists(absolute + ".bak"):
-		DirAccess.rename_absolute(absolute + ".bak", absolute)
-	var loaded: Dictionary = {}
-	if FileAccess.file_exists(save_path):
-		var file = FileAccess.open(save_path, FileAccess.READ)
-		if file == null:
-			last_error = "无法读取存档"
-			return false
-		var parsed = JSON.parse_string(file.get_as_text())
-		file.close()
-		if not parsed is Dictionary:
-			last_error = "存档格式无效，原文件已保留"
-			return false
-		loaded = parsed.duplicate(true)
+func _is_legacy_save(loaded: Dictionary) -> bool:
+	if loaded.is_empty(): return false
+	if loaded.has("active_ruleset") and str(loaded.get("active_ruleset", "")) != TIME_RULESET:
+		return true
+	for field in ["exploration_run", "exploration_checkpoint"]:
+		if loaded.has(field) and loaded[field] is Dictionary and not loaded[field].has("chapter1_layout"):
+			return true
+	return false
+
+func _build_migrated_candidate(loaded: Dictionary) -> Dictionary:
 	var candidate = loaded.duplicate(true)
 	if not candidate.has("unlocked_cards"):
 		candidate["unlocked_cards"] = CARDS.duplicate() if bool(candidate.get("authority_granted", false)) else []
@@ -54,10 +49,66 @@ func initialize_time_authority(path: String = "") -> bool:
 			candidate[field]["completed"] = []
 			candidate[field]["interactions"] = []
 			candidate[field]["chapter1_layout"] = true
+	return candidate
+
+func initialize_time_authority(path: String = "") -> bool:
+	if not path.is_empty(): save_path = path
+	needs_legacy_migration = false
+	legacy_reason = ""
+	var absolute = ProjectSettings.globalize_path(save_path)
+	if not FileAccess.file_exists(absolute) and FileAccess.file_exists(absolute + ".bak"):
+		DirAccess.rename_absolute(absolute + ".bak", absolute)
+	var loaded: Dictionary = {}
+	if FileAccess.file_exists(save_path):
+		var file = FileAccess.open(save_path, FileAccess.READ)
+		if file == null:
+			last_error = "无法读取存档"
+			return false
+		var parsed = JSON.parse_string(file.get_as_text())
+		file.close()
+		if not parsed is Dictionary:
+			last_error = "存档格式无效，原文件已保留"
+			return false
+		loaded = parsed.duplicate(true)
+	if _is_legacy_save(loaded):
+		needs_legacy_migration = true
+		legacy_reason = "检测到旧规则存档，已只读保留原档，请确认备份迁移或取消返回"
+		data = loaded
+		last_error = ""
+		return true
+	var candidate := _build_migrated_candidate(loaded)
 	if candidate != loaded and not _write(candidate):
 		data = loaded
 		return false
 	data = candidate
+	last_error = ""
+	return true
+
+func migrate_legacy_save() -> bool:
+	if not needs_legacy_migration:
+		last_error = ""
+		return true
+	var absolute = ProjectSettings.globalize_path(save_path)
+	var legacy_backup = absolute + ".legacy.bak"
+	if FileAccess.file_exists(absolute):
+		var raw_bytes := FileAccess.get_file_as_bytes(absolute)
+		var bak := FileAccess.open(legacy_backup, FileAccess.WRITE)
+		if bak == null:
+			last_error = "旧档备份失败，原档未被改写"
+			return false
+		bak.store_buffer(raw_bytes)
+		bak.flush()
+		var err := bak.get_error()
+		bak.close()
+		if err != OK or FileAccess.get_file_as_bytes(legacy_backup) != raw_bytes:
+			last_error = "旧档备份校验失败，原档未被改写"
+			return false
+	var candidate := _build_migrated_candidate(data)
+	if not _write(candidate):
+		return false
+	data = candidate
+	needs_legacy_migration = false
+	legacy_reason = ""
 	last_error = ""
 	return true
 
