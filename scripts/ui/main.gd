@@ -10,6 +10,8 @@ const StartMenu = preload("res://scripts/ui/start_menu.gd")
 const ExplorationSession = preload("res://scripts/exploration/exploration_session.gd")
 const Temporal = preload("res://scripts/authority/temporal_controller.gd")
 const TimeCard = preload("res://scripts/authority/time_card.gd")
+const StoryState = preload("res://scripts/story/story_state.gd")
+const MagicBook = preload("res://scripts/story/magic_book_ui.gd")
 const CHAPTER = "第一章 · 失刻星台"
 var exploration_session
 var start_menu
@@ -22,8 +24,6 @@ var overlay: Control:
 	get: return stack.top() if stack != null else null
 var return_button
 var screen = "start_menu"
-var evidence = []
-var record_choice = ""
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -40,6 +40,8 @@ func _ready():
 	ui.add_child(stack)
 	load_progress()
 	show_start_menu()
+	if store.needs_legacy_migration:
+		_show_legacy_migration_modal()
 
 func show_start_menu():
 	if is_instance_valid(exploration_session):
@@ -52,14 +54,63 @@ func show_start_menu():
 	start_menu.action_requested.connect(_start_menu_action)
 	start_menu.focus_default.call_deferred()
 
+func _has_active_progress() -> bool:
+	return is_instance_valid(exploration_session) or bool(store.data.get("exploration_run", {}).get("active", false))
+
 func _start_menu_action(action: String):
 	match action:
-		"new": start_exploration_session(true)
+		"new":
+			if _has_active_progress():
+				_show_new_exploration_confirm()
+			else:
+				start_exploration_session(true)
 		"continue": continue_session_exploration()
 		"authority": show_time_authority_collection()
 		"journal": show_journal()
 		"settings": show_settings()
 		"quit": get_tree().quit()
+
+func _show_new_exploration_confirm() -> void:
+	close_overlay()
+	var body := modal("确认重新开始", 760.0)
+	body.add_child(Brass.label("检测到当前已有进行中的探索进度。重新开始将开启新会话，是否先保留现有进度？", Brass.SIZE_BODY, Brass.TEXT))
+	var actions := Brass.hbox(16)
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	var cancel_btn := W.PlateButton.new("取消（保留现有进度）", "quiet")
+	cancel_btn.custom_minimum_size = Vector2(220, 50)
+	cancel_btn.pressed.connect(close_overlay)
+	var confirm_btn := W.PlateButton.new("确认重新开始", "primary")
+	confirm_btn.custom_minimum_size = Vector2(200, 50)
+	confirm_btn.pressed.connect(func():
+		close_overlay()
+		start_exploration_session(true))
+	actions.add_child(cancel_btn)
+	actions.add_child(confirm_btn)
+	body.add_child(actions)
+	cancel_btn.grab_focus.call_deferred()
+
+func _show_legacy_migration_modal() -> void:
+	close_overlay()
+	var body := modal("检测到旧规则版本存档", 780.0)
+	body.add_child(Brass.label(store.legacy_reason, Brass.SIZE_BODY, Brass.TEXT))
+	body.add_child(Brass.label("在您明确确认前，系统不会改写原存档文件。", Brass.SIZE_NOTE, Brass.TEXT_MUTED))
+	var actions := Brass.hbox(16)
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	var cancel_btn := W.PlateButton.new("保留原档返回（取消）", "quiet")
+	cancel_btn.custom_minimum_size = Vector2(220, 50)
+	cancel_btn.pressed.connect(close_overlay)
+	var migrate_btn := W.PlateButton.new("备份原档并迁移", "primary")
+	migrate_btn.custom_minimum_size = Vector2(200, 50)
+	migrate_btn.pressed.connect(func():
+		if store.migrate_legacy_save():
+			close_overlay()
+			show_start_menu()
+		else:
+			body.add_child(Brass.label(store.last_error, Brass.SIZE_NOTE, Brass.BRASS_HI)))
+	actions.add_child(cancel_btn)
+	actions.add_child(migrate_btn)
+	body.add_child(actions)
+	cancel_btn.grab_focus.call_deferred()
 
 func continue_session_exploration():
 	if is_instance_valid(exploration_session):
@@ -152,7 +203,7 @@ func show_time_authority_collection():
 		var text := Brass.vbox(8)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text.add_child(Brass.label("权柄尚未显现。", Brass.SIZE_HEADING, Brass.TEXT, false))
-		text.add_child(Brass.label("在星台阶梯上方修好停摆的装置后，停止、快进与倒退三张时间权柄会收录在这里。", Brass.SIZE_BODY, Brass.TEXT_MUTED))
+		text.add_child(Brass.label("在折光止摆室、恒温滴漏塔与沉钟回收井依次找回三块铭刻。已取得的牌会收录在这里。", Brass.SIZE_BODY, Brass.TEXT_MUTED))
 		inner.add_child(text)
 		col.add_child(frame)
 	else:
@@ -240,7 +291,7 @@ func show_help():
 	grid.add_theme_constant_override("v_separation", 12)
 	body.add_child(grid)
 	for row in [[["A", "D"], "或", ["←", "→"], "左右移动"], [["Shift"], "", [], "按住奔跑"], [["空格"], "", [], "跳跃，优先落上高路"], [["E"], "", [], "与附近的人或装置互动"],
-			[["W", "S"], "", [], "岔路口选上路或下路"], [["左键拖动"], "", [], "把时间卡拖到对象上施放"], [["右键"], "或", ["Esc"], "取消正在拖动的卡牌"], [["Esc"], "", [], "暂停，打开暂停仪表盘"]]:
+			[["W", "S"], "", [], "岔路口选上路或下路"], [["左键拖动"], "", [], "把时间卡拖到对象上施放"], [["右键"], "或", ["Esc"], "取消正在拖动的卡牌"], [["J", "Tab"], "", [], "打开魔法书"], [["Esc"], "", [], "暂停，打开暂停仪表盘"]]:
 		var keys := Brass.hbox(8)
 		keys.custom_minimum_size = Vector2(300, 0)
 		for k in row[0]: keys.add_child(_Key.new(k))
@@ -257,46 +308,23 @@ func show_help():
 		c.add_child(Brass.label(entry[0], Brass.SIZE_HEADING - 2, Brass.BRASS_HI, false))
 		c.add_child(Brass.label(entry[1], Brass.SIZE_BODY, Brass.TEXT_MUTED))
 		cards.add_child(c)
-	body.add_child(Brass.label("修好停摆装置后取得这三张卡。效果与数值仍在原型阶段，之后会调整。", Brass.SIZE_NOTE, Brass.TEXT_MUTED))
+	body.add_child(Brass.label("折光止摆室取定刻楔解锁静止，恒温滴漏塔取发条解锁加速，沉钟回收井取游丝解锁倒转。", Brass.SIZE_NOTE, Brass.TEXT_MUTED))
 
 func show_journal():
 	close_overlay()
-	var body := modal("调查日志")
-	body.add_child(Brass.label("日志把亲眼证实的事、别人转述的记录和尚未确认的推测分开记下，不替冲突的记录判定真伪。", Brass.SIZE_BODY, Brass.TEXT_MUTED))
-	var cols := Brass.hbox(36)
-	body.add_child(cols)
-	var proof := _journal_column("已证实", Brass.PATINA)
-	if evidence.is_empty(): proof.add_child(Brass.label("尚未取得证据。调查断桥、证人与时间锚可以获得。", Brass.SIZE_BODY, Brass.TEXT_MUTED))
-	for item in evidence: proof.add_child(Brass.label("◆  " + str(item), Brass.SIZE_BODY, Brass.TEXT))
-	if evidence.has("断桥刻痕"): proof.add_child(Brass.label("切片只是观察：同一次救援的失败没有被改写。", Brass.SIZE_BODY, Brass.TEXT_MUTED))
-	cols.add_child(proof.get_parent().get_parent())
-	var told := _journal_column("转述 · 待核对", Brass.BRASS_HI)
-	told.add_child(Brass.label("《观测环刻录》：桥先断，钟后响。", Brass.SIZE_BODY, Brass.TEXT))
-	told.add_child(Brass.label("《暮笙手记》：钟先响，众人想看完星升。", Brass.SIZE_BODY, Brass.TEXT))
-	told.add_child(Brass.label("月璃的推测", Brass.SIZE_NOTE, Brass.BRASS))
-	told.add_child(Brass.label("凝固的黄昏留住了人，也使道别无从发生。", Brass.SIZE_BODY, Brass.TEXT_MUTED))
-	told.add_child(Brass.label("带走的原件：" + (record_choice if not record_choice.is_empty() else "尚未决定"), Brass.SIZE_BODY, Brass.TEXT))
-	cols.add_child(told.get_parent().get_parent())
-
-## A sunk sub-card inside a dialog: same ink and brass as the panel around it.
-func _journal_column(title: String, accent: Color) -> VBoxContainer:
-	var card := W.Frame.new(Vector2(28, 24), 10)
-	card.opacity = 0.75
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, 300)
-	var col := Brass.vbox(12)
-	card.add_child(col)
-	col.add_child(Brass.label(title, Brass.SIZE_HEADING, accent, false))
-	var items := Brass.vbox(10)
-	col.add_child(items)
-	return items
+	var state := StoryState.new()
+	state.load_save(store.data)
+	if is_instance_valid(exploration_session): state = exploration_session.story
+	var book := MagicBook.new()
+	book.state = state
+	book.persist = exploration_session.persist_story if is_instance_valid(exploration_session) else func(): return store.save_metadata(state.metadata())
+	book.closed.connect(close_overlay)
+	stack.push(book)
 
 func load_progress():
 	if not store.initialize_time_authority(save_path):
 		push_error(store.last_error)
 		return
-	evidence = store.data.get("evidence", [])
-	record_choice = store.data.get("record_choice", "")
 
 ## Brass band behind the page header.
 class _HeaderBand extends Control:

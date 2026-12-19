@@ -1,0 +1,25 @@
+{
+  "name": "endless-poem-reading-room",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build && node tools/offline.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "playtest": "node tests/playtest.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

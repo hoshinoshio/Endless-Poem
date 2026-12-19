@@ -1,7 +1,8 @@
 extends "res://scripts/exploration/exploration_world.gd"
 ## Isolated flat sandbox; no authored chapter terrain or opening changes.
 var box: CharacterBody2D
-func configure(value: Dictionary) -> void:
+var observer: Node2D
+func configure(value: Dictionary, story = null, _session = null) -> void:
 	if _configured:
 		apply_run(value)
 		return
@@ -9,7 +10,6 @@ func configure(value: Dictionary) -> void:
 	run = value.duplicate(true)
 	_encounters = {}
 	_gates = []
-	_interactions = {"testimony": Vector2(850, 600)}
 	_add_terrain("preview_floor", PackedVector2Array([Vector2(0, 600), Vector2(1440, 600)]), false)
 	player = Player.new()
 	add_child(player)
@@ -24,15 +24,22 @@ func configure(value: Dictionary) -> void:
 	actor.position = Vector2(1130, 600)
 	add_child(actor)
 	previews = {"tutorial": actor}
-	_create_observer_npc()
-	observer_npc.position = Vector2(790, 600)
+	observer = PixelActor.new()
+	observer.configure_key("musheng")
+	observer.position = Vector2(790,600)
+	add_child(observer)
 	_setup_time_targets()
+	temporal.register_target("musheng", "暮笙",
+		func(): return _screen_rect(Rect2(observer.position - Vector2(62,205),Vector2(124,205))),
+		func(): return {"phase":observer.clock},
+		func(state): observer.clock = state.phase,
+		func(dt): observer.advance(dt),"npc")
 	ambient.z_index = 0
-	for id in ambient.objects.keys():
-		if id != "lamp_bridge":
-			temporal.unregister_target(id)
-			ambient.objects.erase(id)
-	ambient.objects.lamp_bridge.origin = Vector2(170, 600)
+	for id in ambient.objects.keys(): temporal.unregister_target(id)
+	ambient.objects = {"lamp":{"label":"灯光","kind":"lamp","origin":Vector2(170,600),"phase":0.0}}
+	temporal.register_target("lamp","灯光",func(): return _screen_rect(ambient.object_rect("lamp")),
+		func(): return ambient.capture("lamp"),func(v): ambient.restore("lamp",v),
+		func(dt): ambient.advance_local("lamp",dt),"scene")
 	box = CharacterBody2D.new()
 	box.position = Vector2(580, 600)
 	box.collision_layer = 1
@@ -45,6 +52,7 @@ func configure(value: Dictionary) -> void:
 	box.add_child(shape)
 	add_child(box)
 	temporal.register_target("crate", "可推动木箱", func(): return _screen_rect(Rect2(box.position - Vector2(32,64),Vector2(64,64))), func(): return {"position":box.position}, func(state): box.position = state.position, _advance_box, "item")
+	if story != null: temporal.unlocked_cards.assign(story.unlocked_cards)
 	apply_run(value)
 func _advance_box(delta: float) -> void:
 	if absf(player.position.x - box.position.x) < 65 and absf(player.position.y - box.position.y) < 70:
@@ -54,7 +62,6 @@ func advance_simulation(delta: float) -> void:
 	super.advance_simulation(delta)
 	camera.position = Vector2(720, 450)
 	camera.force_update_scroll()
-	observer_npc.modulate.a = 1.0
 func _update_regions_and_triggers() -> void:
 	pass
 func _draw() -> void:

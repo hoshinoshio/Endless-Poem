@@ -26,3 +26,12 @@ Desktop.ini
 skills-lock.json
 AGENTS.md
 Addons/
+
+# Web-demo build/runtime artifacts and packaged delivery zips.
+web-demo/node_modules/
+web-demo/dist/
+web-demo/check/
+项目介绍/*.zip
+项目介绍/endless_poem/
+项目介绍/endless_peom/
+项目介绍/~$*

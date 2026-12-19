@@ -11,6 +11,9 @@ var ghost: Control
 var focus: ColorRect
 var hovered := ""
 var reaction := ""
+var reaction_target_id := ""
+var _pressed_at := 0
+var angles := {}
 var reaction_remaining := 0.0
 const ICONS = {"敌对": "怒", "警惕": "疑", "中立": "平", "友善": "喜", "信赖": "心"}
 
@@ -43,7 +46,12 @@ func configure(owner_session) -> void:
 	highlights.hand = self
 	highlights.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(highlights)
+	resized.connect(_layout)
+	refresh_cards()
+
+func refresh_cards() -> void:
 	for config in session.world.temporal.card_catalog():
+		if not config.id in session.world.temporal.unlocked_cards or faces.has(config.id): continue
 		var face := Card.new()
 		face.compact = true
 		face.card_scale = 0.55
@@ -58,15 +66,20 @@ func configure(owner_session) -> void:
 		mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		face.add_child(mask)
 	_layout()
-const FAN_ANGLES := {"stop": -10.0, "fast_forward": 0.0, "reverse": 10.0}
-
 func _layout() -> void:
 	var i := 0
 	for id in faces:
-		homes[id] = Vector2(size.x * 0.5 - 68.75 + (i - 1) * 99, size.y - 158 + abs(i - 1) * 18)
+		var fan := i - (faces.size() - 1) * 0.5
+		homes[id] = Vector2(size.x * 0.5 - 68.75 + fan * 99, size.y - 178 + absf(fan) * 13)
 		faces[id].position = homes[id]
-		faces[id].rotation_degrees = FAN_ANGLES[id]
+		angles[id] = fan * 10.0
 		i += 1
+
+func focus_card_rect() -> Rect2:
+	if not faces.has("stop"): return Rect2()
+	var face: Control = faces.stop
+	return face.get_global_rect()
+
 func card_at(point: Vector2) -> String:
 	var order := [hovered, "fast_forward", "reverse", "stop"]
 	for id in order:
@@ -76,11 +89,11 @@ func card_at(point: Vector2) -> String:
 			return id
 	return ""
 func _input(event: InputEvent) -> void:
-	if session.suspended or session.mode != "explore": return
+	if session.suspended or not session.mode in ["explore", "focus_cast"]: return
 	if event is InputEventMouseMotion:
 		pointer = event.position
 		if not pending.is_empty() and session.drag_card.is_empty() and pointer.distance_to(press_point) > 6.0:
-			if session.begin_drag(pending):
+			if session.begin_drag(pending, (Time.get_ticks_msec() - _pressed_at) / 1000.0):
 				_make_ghost(pending)
 			pending = ""
 	if event is InputEventMouseButton:
@@ -94,6 +107,7 @@ func _input(event: InputEvent) -> void:
 				if not id.is_empty():
 					if session.world.temporal.can_cast(id):
 						pending = id
+						_pressed_at = Time.get_ticks_msec()
 						press_point = pointer
 					get_viewport().set_input_as_handled()
 			elif not session.drag_card.is_empty():
@@ -108,7 +122,7 @@ func _make_ghost(id: String) -> void:
 	ghost.card_scale = 0.32
 	ghost.configure(faces[id].card)
 	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ghost.position = pointer + Vector2(18, 18)
+	ghost.position = _ui_point(pointer) + Vector2(18, 18)
 	add_child(ghost)
 func finish(id: String, success: bool) -> void:
 	pending = ""
@@ -126,20 +140,19 @@ func finish(id: String, success: bool) -> void:
 		ghost = null
 func _process(delta: float) -> void:
 	if session == null: return
-	var active: bool = session.mode == "explore" and not session.suspended
-	visible = active and session.run.get("authority_unlocked", false)
+	var active: bool = session.mode in ["explore", "focus_cast"] and not session.suspended
+	visible = active and not faces.is_empty()
 	if not visible: return
-	if Vector2(homes.get("fast_forward", Vector2.ZERO)) != Vector2(size.x * 0.5 - 68.75, size.y - 158): _layout()
 	var dragging: bool = not session.drag_card.is_empty()
-	focus.visible = dragging
+	focus.visible = dragging and session.mode != "focus_cast"
 	pointer = get_viewport().get_mouse_position() if pending.is_empty() and not dragging else pointer
 	hovered = "" if dragging else card_at(pointer)
-	var near := Rect2(Vector2(size.x * 0.5 - 260, size.y - 220), Vector2(520, 220)).has_point(pointer) or not hovered.is_empty()
+	var near := Rect2(Vector2(size.x * 0.5 - 260, size.y - 220), Vector2(520, 220)).has_point(_ui_point(pointer)) or not hovered.is_empty()
 	var player_rect: Rect2 = session.world.temporal.get_presentation().targets.player.screen_rect
-	var overlaps := player_rect.intersects(Rect2(Vector2(size.x * 0.5 - 220, size.y - 145), Vector2(440, 140)))
+	var overlaps := _ui_rect(player_rect).intersects(Rect2(Vector2(size.x * 0.5 - 220, size.y - 145), Vector2(440, 140)))
 	for id in faces:
 		var face: Control = faces[id]
-		var hover: bool = id == hovered and not dragging
+		var hover: bool = id == hovered and not dragging and session.mode != "focus_cast"
 		var target_scale := 1.0 if hover else 0.55
 		face.card_scale = move_toward(face.card_scale, target_scale, delta * 4.5)
 		face.compact = not hover and face.card_scale <= 0.551
@@ -149,7 +162,7 @@ func _process(delta: float) -> void:
 			target.y = maxf(4.0, size.y - 365.0)
 		face.position = face.position.move_toward(target, delta * 2400.0)
 		face.pivot_offset = face.size * 0.5
-		face.rotation_degrees = move_toward(face.rotation_degrees, 0.0 if hover else float(FAN_ANGLES[id]), delta * 110.0)
+		face.rotation_degrees = move_toward(face.rotation_degrees, 0.0 if hover else float(angles[id]), delta * 110.0)
 		face.z_index = 3 if hover else (1 if id == "fast_forward" else 0)
 		face.modulate = Color.WHITE if session.mana_available() >= Config.INITIAL_MANA else Color("87939c")
 		face.modulate.a = 0.3 if session.drag_card == id else (0.45 if overlaps and not near else 1.0)
@@ -159,14 +172,21 @@ func _process(delta: float) -> void:
 		mask.queue_redraw()
 	if dragging:
 		if not is_instance_valid(ghost): _make_ghost(session.drag_card)
-		ghost.position = pointer + Vector2(18, 18)
-		ghost.card_scale = 0.55 if Rect2(Vector2(size.x * 0.5 - 220, size.y - 145), Vector2(440,145)).has_point(pointer) else 0.32
+		ghost.position = _ui_point(pointer) + Vector2(18, 18)
+		ghost.card_scale = 0.55 if Rect2(Vector2(size.x * 0.5 - 220, size.y - 145), Vector2(440,145)).has_point(_ui_point(pointer)) else 0.32
 	reaction_remaining = maxf(0.0, reaction_remaining - delta)
 	for child in get_children():
 		if child is Highlights: child.queue_redraw()
-func show_reaction(tier: String) -> void:
+func show_reaction(tier: String, target_id: String = "musheng") -> void:
 	reaction = tier
+	reaction_target_id = target_id
 	reaction_remaining = 2.0
+func _ui_point(point: Vector2) -> Vector2:
+	return get_global_transform().affine_inverse() * point
+
+func _ui_rect(rect: Rect2) -> Rect2:
+	return get_global_transform().affine_inverse() * rect
+
 func draw_targets(surface: Control) -> void:
 	var targets: Dictionary = session.world.temporal.get_presentation().targets
 	if not session.drag_card.is_empty():
@@ -174,9 +194,9 @@ func draw_targets(surface: Control) -> void:
 		var affected: Array = session.world.temporal.affected_targets(picked, session.cast_mana)
 		if not picked.is_empty():
 			var center: Vector2 = targets[picked].screen_rect.get_center()
-			surface.draw_arc(center, Config.cast_radius(session.cast_mana), 0.0, TAU, 80, Color("e6c379"), 2.0, true)
+			surface.draw_arc(_ui_point(center), Config.cast_radius(session.cast_mana) / get_global_transform().get_scale().x, 0.0, TAU, 80, Color("e6c379"), 2.0, true)
 		for id in targets:
-			var rect: Rect2 = targets[id].screen_rect
+			var rect := _ui_rect(targets[id].screen_rect)
 			if not rect.has_area(): continue
 			var chosen: bool = id in affected
 			var color := Color("f4d18c") if chosen else Color(0.57, 0.84, 0.93, 0.6)
@@ -185,12 +205,23 @@ func draw_targets(surface: Control) -> void:
 		if not picked.is_empty():
 			var target: Dictionary = targets[picked]
 			var text: String = Config.CATEGORIES[target.category] + " · " + str(target.label)
-			var at := Vector2(clampf(pointer.x + 24, 8, size.x - 340), clampf(pointer.y - 75, 8, size.y - 85))
+			var cursor := _ui_point(pointer)
+			var at := Vector2(clampf(cursor.x + 24, 8, size.x - 340), clampf(cursor.y - 75, 8, size.y - 85))
 			surface.draw_style_box(_label_box(), Rect2(at, Vector2(325, 65)))
 			surface.draw_string(Card.FONT, at + Vector2(14, 26), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("f0dba8"))
-			surface.draw_string(Card.FONT, at + Vector2(14, 51), Config.CARDS[session.drag_card].preview, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
+			var preview_text: String = Config.CARDS[session.drag_card].preview
+			if session.drag_card == "reverse":
+				var preview: Dictionary = session.world.temporal.rewind_preview(picked, session.cast_mana)
+				if not preview.rewindable: preview_text = "超出游丝刻度 · 无回溯虚线"
+				elif not preview.recent: preview_text = "最近几息内没有可回溯的变化"
+				var points: PackedVector2Array = preview.points
+				for i in range(1, points.size(), 3):
+					surface.draw_line(_ui_point(points[i-1]), _ui_point(points[i]), Color("#a8e4e7"), 2.5)
+				if not points.is_empty(): surface.draw_circle(_ui_point(points[0]), 5, Color("#a8e4e7"), false, 2)
+			surface.draw_string(Card.FONT, at + Vector2(14, 51), preview_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
 	if reaction_remaining > 0.0:
-		var rect: Rect2 = targets.musheng.screen_rect
+		var rect := _ui_rect(targets.get(reaction_target_id, {}).get("screen_rect", Rect2()))
+		if not rect.has_area(): return
 		var at := rect.position + Vector2(rect.size.x / 2.0 - 125, -85)
 		surface.draw_style_box(_label_box(), Rect2(at, Vector2(250, 70)))
 		surface.draw_circle(at + Vector2(28, 24), 18, Color("806949"))

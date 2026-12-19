@@ -43,6 +43,7 @@ var side_frame := 0
 var presentation := Node2D.new()
 var floor_route := ""
 var floor_normal := Vector2.UP
+var pixel_frame_bounds: Dictionary = {}
 const SPEED := 390.0
 const RUN_SPEED := 624.0
 const ACCELERATION := 4800.0
@@ -133,15 +134,16 @@ func advance(delta: float) -> void:
 	var next := "jump" if not grounded else (("run" if run_blend>0.5 else "walk") if actually_moving else "idle")
 	animation = next
 	_advance_authority_gesture(delta)
-	if action_remaining <= 0:
-		if visual.animation_state != ("idle" if next in ["walk","run","jump"] else next):
-			visual.play_animation("idle")
-	visual.advance(delta)
-	# Visible stride/suspension while provisional seed has no side motion strip.
-	visual.scale.x = facing
-	visual.rotation = (sin(stride_phase*TAU)*0.025 if next in ["walk","run"] else -facing*0.055 if next == "jump" else 0.0)
-	visual.position.y = _visible_foot_padding()
-	_advance_side_motion(delta)
+	if not continuous_motion is PixelActor:
+		if action_remaining <= 0:
+			if visual.animation_state != ("idle" if next in ["walk","run","jump"] else next):
+				visual.play_animation("idle")
+		visual.advance(delta)
+		# Visible stride/suspension while provisional seed has no side motion strip.
+		visual.scale.x = facing
+		visual.rotation = (sin(stride_phase*TAU)*0.025 if next in ["walk","run"] else -facing*0.055 if next == "jump" else 0.0)
+		visual.position.y = _visible_foot_padding()
+		_advance_side_motion(delta)
 	if continuous_motion != null:
 		var motion_state: String = animation
 		if continuous_motion is PixelActor and motion_state == "jump" and velocity.y >= 0:
@@ -198,9 +200,11 @@ func _advance_authority_gesture(delta: float) -> void:
 ## Called after local advance and after temporal history restores.
 func refresh_authority_presentation() -> void:
 	if authority_dial == null: return
+	if authority_intensity <= 0.001 or continuous_motion == null or not continuous_motion.authority_unlocked:
+		authority_dial.hide()
+		return
 	var anchor := casting_presentation()
-	var unlocked: bool = continuous_motion != null and continuous_motion.authority_unlocked
-	authority_dial.configure_presentation(to_local(anchor.origin), anchor.height, authority_intensity if unlocked else 0.0, idle_authority_phase)
+	authority_dial.configure_presentation(to_local(anchor.origin), anchor.height, authority_intensity, idle_authority_phase)
 func _visible_foot_padding() -> float:
 	var texture: Texture2D = visual.sprite.texture
 	var fit: float = visual.sprite.scale.y
@@ -230,7 +234,11 @@ func play_action(action: String) -> void:
 
 func casting_presentation() -> Dictionary:
 	if continuous_motion is PixelActor and continuous_motion.sprite.texture != null:
-		var used: Rect2i = continuous_motion.sprite.texture.get_image().get_used_rect()
+		var texture: Texture2D = continuous_motion.sprite.texture
+		var key := texture.get_instance_id()
+		if not pixel_frame_bounds.has(key):
+			pixel_frame_bounds[key] = texture.get_image().get_used_rect()
+		var used: Rect2i = pixel_frame_bounds[key]
 		var height: float = float(used.size.y)*continuous_motion.display_scale
 		if height > 0:
 			var bottom: float = (continuous_motion.sprite.position.y+used.end.y)*continuous_motion.display_scale

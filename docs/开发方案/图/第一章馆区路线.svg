@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 566 224" width="1132" height="448" role="img"><title>第一章馆区路线</title>
+<rect x="0" y="0" width="566" height="224" rx="0" fill="#F7F8F4" stroke="none" stroke-width="1" />
+<rect x="18" y="12" width="112" height="43" rx="3" fill="#EAF3F8" stroke="#235C75" stroke-width="0.85" />
+<circle cx="35.5" cy="33.5" r="10.3" fill="#235C75" stroke="none" stroke-width="1" />
+<text x="35.5" y="37.4" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.45" font-weight="700" fill="#FFFFFF">1</text>
+<text x="86.5" y="29.8" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.1" font-weight="700" fill="#235C75">借阅大厅</text>
+<text x="86.5" y="46" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.55" font-weight="400" fill="#1F3C4C">取得静止</text>
+<rect x="157" y="12" width="112" height="43" rx="3" fill="#EAF3F8" stroke="#235C75" stroke-width="0.85" />
+<circle cx="174.5" cy="33.5" r="10.3" fill="#235C75" stroke="none" stroke-width="1" />
+<text x="174.5" y="37.4" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.45" font-weight="700" fill="#FFFFFF">2</text>
+<text x="225.5" y="29.8" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.1" font-weight="700" fill="#235C75">传信间</text>
+<text x="225.5" y="46" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.55" font-weight="400" fill="#1F3C4C">试送信筒</text>
+<rect x="296" y="12" width="112" height="43" rx="3" fill="#EAF3F8" stroke="#235C75" stroke-width="0.85" />
+<circle cx="313.5" cy="33.5" r="10.3" fill="#235C75" stroke="none" stroke-width="1" />
+<text x="313.5" y="37.4" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.45" font-weight="700" fill="#FFFFFF">3</text>
+<text x="364.5" y="29.8" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.1" font-weight="700" fill="#235C75">声画廊</text>
+<text x="364.5" y="46" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.55" font-weight="400" fill="#1F3C4C">取得加速</text>
+<rect x="435" y="12" width="112" height="43" rx="3" fill="#EAF3F8" stroke="#235C75" stroke-width="0.85" />
+<circle cx="452.5" cy="33.5" r="10.3" fill="#235C75" stroke="none" stroke-width="1" />
+<text x="452.5" y="37.4" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.45" font-weight="700" fill="#FFFFFF">4</text>
+<text x="503.5" y="29.8" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.1" font-weight="700" fill="#235C75">分签台</text>
+<text x="503.5" y="46" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.55" font-weight="400" fill="#1F3C4C">选择路线</text>
+<rect x="337" y="155" width="112" height="43" rx="3" fill="#E5F3EF" stroke="#116964" stroke-width="0.85" />
+<circle cx="354.5" cy="176.5" r="10.3" fill="#116964" stroke="none" stroke-width="1" />
+<text x="354.5" y="180.4" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.45" font-weight="700" fill="#FFFFFF">5</text>
+<text x="405.5" y="172.8" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.1" font-weight="700" fill="#116964">修纸室</text>
+<text x="405.5" y="189" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.55" font-weight="400" fill="#1F3C4C">下层取倒转</text>
+<rect x="337" y="76" width="112" height="43" rx="3" fill="#E5F3EF" stroke="#116964" stroke-width="0.85" />
+<circle cx="354.5" cy="97.5" r="10.3" fill="#116964" stroke="none" stroke-width="1" />
+<text x="354.5" y="101.4" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.45" font-weight="700" fill="#FFFFFF">6</text>
+<text x="405.5" y="93.8" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.1" font-weight="700" fill="#116964">标本庭</text>
+<text x="405.5" y="110" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.55" font-weight="400" fill="#1F3C4C">上层查窗景</text>
+<rect x="157" y="116" width="112" height="43" rx="3" fill="#FEF0E2" stroke="#A44317" stroke-width="0.85" />
+<circle cx="174.5" cy="137.5" r="10.3" fill="#A44317" stroke="none" stroke-width="1" />
+<text x="174.5" y="141.4" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.45" font-weight="700" fill="#FFFFFF">7</text>
+<text x="225.5" y="133.8" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.1" font-weight="700" fill="#A44317">西库检修层</text>
+<text x="225.5" y="150" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.55" font-weight="400" fill="#1F3C4C">查看货位</text>
+<rect x="18" y="116" width="112" height="43" rx="3" fill="#FEF0E2" stroke="#A44317" stroke-width="0.85" />
+<circle cx="35.5" cy="137.5" r="10.3" fill="#A44317" stroke="none" stroke-width="1" />
+<text x="35.5" y="141.4" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.45" font-weight="700" fill="#FFFFFF">8</text>
+<text x="86.5" y="133.8" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="12.1" font-weight="700" fill="#A44317">牵引庭</text>
+<text x="86.5" y="150" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.55" font-weight="400" fill="#1F3C4C">调车与接人</text>
+<line x1="131.5" y1="33.5" x2="155" y2="33.5" fill="none" stroke="#235C75" stroke-width="1.5" />
+<polygon points="155 33.5 149.8 30.276 149.8 36.724" fill="#235C75" stroke="none" stroke-width="1" />
+<line x1="270.5" y1="33.5" x2="294" y2="33.5" fill="none" stroke="#235C75" stroke-width="1.5" />
+<polygon points="294 33.5 288.8 30.276 288.8 36.724" fill="#235C75" stroke="none" stroke-width="1" />
+<line x1="409.5" y1="33.5" x2="433" y2="33.5" fill="none" stroke="#235C75" stroke-width="1.5" />
+<polygon points="433 33.5 427.8 30.276 427.8 36.724" fill="#235C75" stroke="none" stroke-width="1" />
+<line x1="491" y1="55.6" x2="491" y2="176.5" fill="none" stroke="#116964" stroke-width="1.45" />
+<circle cx="491" cy="97.5" r="2.6" fill="#116964" stroke="none" stroke-width="1" />
+<line x1="491" y1="97.5" x2="451" y2="97.5" fill="none" stroke="#116964" stroke-width="1.5" />
+<polygon points="451 97.5 456.2 100.724 456.2 94.276" fill="#116964" stroke="none" stroke-width="1" />
+<line x1="336.3" y1="97.5" x2="300" y2="97.5" fill="none" stroke="#116964" stroke-width="1.45" />
+<line x1="491" y1="176.5" x2="451" y2="176.5" fill="none" stroke="#116964" stroke-width="1.5" />
+<polygon points="451 176.5 456.2 179.724 456.2 173.276" fill="#116964" stroke="none" stroke-width="1" />
+<line x1="336.3" y1="176.5" x2="300" y2="176.5" fill="none" stroke="#116964" stroke-width="1.45" />
+<line x1="300" y1="97.5" x2="300" y2="176.5" fill="none" stroke="#116964" stroke-width="1.45" />
+<line x1="393" y1="121" x2="393" y2="153" fill="none" stroke="#116964" stroke-width="1.2" />
+<polygon points="393 153 395.976 148.2 390.024 148.2" fill="#116964" stroke="none" stroke-width="1" />
+<polygon points="393 121 390.024 125.8 395.976 125.8" fill="#116964" stroke="none" stroke-width="1" />
+<text x="419" y="140" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.6" font-weight="400" fill="#116964">互通</text>
+<line x1="300" y1="137.5" x2="271" y2="137.5" fill="none" stroke="#A44317" stroke-width="1.65" />
+<polygon points="271 137.5 276.2 140.724 276.2 134.276" fill="#A44317" stroke="none" stroke-width="1" />
+<circle cx="300" cy="137.5" r="4" fill="#A44317" stroke="none" stroke-width="1" />
+<line x1="247" y1="93" x2="283" y2="93" fill="none" stroke="#A44317" stroke-width="1" />
+<line x1="283" y1="93" x2="300" y2="130" fill="none" stroke="#A44317" stroke-width="1" />
+<text x="239" y="97" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11" font-weight="700" fill="#A44317">完成倒转练习后通行</text>
+<line x1="155" y1="137.5" x2="132" y2="137.5" fill="none" stroke="#A44317" stroke-width="1.5" />
+<polygon points="132 137.5 137.2 140.724 137.2 134.276" fill="#A44317" stroke="none" stroke-width="1" />
+<line x1="74" y1="55.6" x2="74" y2="115" fill="none" stroke="#235C75" stroke-width="1.3" stroke-dasharray="3.5 3" />
+<line x1="74" y1="159.8" x2="74" y2="210" fill="none" stroke="#235C75" stroke-width="1.3" stroke-dasharray="3.5 3" />
+<line x1="74" y1="210" x2="555.5" y2="210" fill="none" stroke="#235C75" stroke-width="1.3" stroke-dasharray="3.5 3" />
+<line x1="555.5" y1="210" x2="555.5" y2="33.5" fill="none" stroke="#235C75" stroke-width="1.3" stroke-dasharray="3.5 3" />
+<line x1="555.5" y1="33.5" x2="547.5" y2="33.5" fill="none" stroke="#235C75" stroke-width="1.3" stroke-dasharray="3.5 3" />
+<text x="45" y="89" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.6" font-weight="400" fill="#235C75">回访梯</text>
+<rect x="132" y="201" width="131" height="17" rx="0" fill="#F7F8F4" stroke="none" stroke-width="1" />
+<text x="197.5" y="213.4" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.8" font-weight="400" fill="#235C75">回访梯往返分签台</text>
+</svg>

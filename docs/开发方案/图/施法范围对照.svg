@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 566 240" width="1132" height="480" role="img"><title>施法范围对照</title>
+<rect x="0" y="0" width="279" height="240" rx="0" fill="#F0F8F6" stroke="none" stroke-width="1" />
+<rect x="0" y="0" width="279" height="2.6" rx="0" fill="#116964" stroke="none" stroke-width="1" />
+<text x="14" y="24" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13.1" font-weight="700" fill="#116964">轻放 25%</text>
+<text x="265" y="24" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.6" font-weight="400" fill="#116964">信筒顺利通过</text>
+<circle cx="129" cy="116" r="19.425" fill="#D4EFE9" stroke="#116964" stroke-width="1.25" />
+<line x1="27" y1="112" x2="250" y2="112" fill="none" stroke="#94AEB1" stroke-width="0.8" />
+<line x1="27" y1="120" x2="250" y2="120" fill="none" stroke="#94AEB1" stroke-width="0.8" />
+<rect x="119" y="102" width="20" height="28" rx="2" fill="#FFFFFF" stroke="#116964" stroke-width="1.55" />
+<rect x="171" y="102" width="28" height="28" rx="2" fill="#FFFFFF" stroke="#465F69" stroke-width="1.4" stroke-dasharray="3.5 3" />
+<circle cx="185" cy="116" r="8.8" fill="#FFFFFF" stroke="#465F69" stroke-width="1" />
+<line x1="126.5" y1="111.4" x2="126.5" y2="120.6" fill="none" stroke="#116964" stroke-width="2.5" />
+<line x1="131.5" y1="111.4" x2="131.5" y2="120.6" fill="none" stroke="#116964" stroke-width="2.5" />
+<polygon points="188 111.2 181 116 188 120.8" fill="#116964" stroke="none" stroke-width="1" />
+<text x="117" y="84" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.5" font-weight="700" fill="#1F3C4C">分信栅</text>
+<line x1="121" y1="88" x2="129" y2="99" fill="none" stroke="#465F69" stroke-width="0.85" />
+<text x="175" y="84" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.5" font-weight="700" fill="#1F3C4C">送信轮</text>
+<line x1="179" y1="88" x2="185" y2="99" fill="none" stroke="#465F69" stroke-width="0.85" />
+<rect x="68" y="109" width="23" height="14" rx="6" fill="#FFFFFF" stroke="#116964" stroke-width="1.15" />
+<rect x="75" y="110" width="4" height="12" rx="0" fill="#116964" stroke="none" stroke-width="1" />
+<line x1="64" y1="116" x2="47" y2="116" fill="none" stroke="#116964" stroke-width="1" />
+<polygon points="47 116 51 118.48 51 113.52" fill="#116964" stroke="none" stroke-width="1" />
+<line x1="129" y1="133" x2="129" y2="152" fill="none" stroke="#465F69" stroke-width="0.8" />
+<line x1="171" y1="133" x2="171" y2="152" fill="none" stroke="#465F69" stroke-width="0.8" />
+<line x1="129" y1="147" x2="171" y2="147" fill="none" stroke="#465F69" stroke-width="0.85" />
+<polygon points="171 147 167 144.52 167 149.48" fill="#465F69" stroke="none" stroke-width="1" />
+<polygon points="129 147 133 149.48 133 144.52" fill="#465F69" stroke="none" stroke-width="1" />
+<text x="150" y="166" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.8" font-weight="400" fill="#1F3C4C">100 像素</text>
+<line x1="14" y1="201" x2="265" y2="201" fill="none" stroke="#C7DDD7" stroke-width="0.8" />
+<text x="14" y="225" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.8" font-weight="700" fill="#116964">半径 46.25 像素</text>
+<text x="265" y="225" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.8" font-weight="700" fill="#116964">静止 0.5 秒</text>
+<rect x="287" y="0" width="279" height="240" rx="0" fill="#FFF7EC" stroke="none" stroke-width="1" />
+<rect x="287" y="0" width="279" height="2.6" rx="0" fill="#A44317" stroke="none" stroke-width="1" />
+<text x="301" y="24" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="13.1" font-weight="700" fill="#A44317">满蓄 100%</text>
+<text x="552" y="24" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.6" font-weight="400" fill="#A44317">两处同时停住</text>
+<circle cx="416" cy="116" r="77.7" fill="#FAE6D0" stroke="#A44317" stroke-width="1.25" />
+<line x1="314" y1="112" x2="537" y2="112" fill="none" stroke="#94AEB1" stroke-width="0.8" />
+<line x1="314" y1="120" x2="537" y2="120" fill="none" stroke="#94AEB1" stroke-width="0.8" />
+<rect x="406" y="102" width="20" height="28" rx="2" fill="#FFFFFF" stroke="#A44317" stroke-width="1.55" />
+<rect x="458" y="102" width="28" height="28" rx="2" fill="#FFFFFF" stroke="#A44317" stroke-width="1.4" />
+<circle cx="472" cy="116" r="8.8" fill="#FFFFFF" stroke="#A44317" stroke-width="1" />
+<line x1="413.5" y1="111.4" x2="413.5" y2="120.6" fill="none" stroke="#A44317" stroke-width="2.5" />
+<line x1="418.5" y1="111.4" x2="418.5" y2="120.6" fill="none" stroke="#A44317" stroke-width="2.5" />
+<line x1="469.5" y1="111.4" x2="469.5" y2="120.6" fill="none" stroke="#A44317" stroke-width="2.5" />
+<line x1="474.5" y1="111.4" x2="474.5" y2="120.6" fill="none" stroke="#A44317" stroke-width="2.5" />
+<text x="404" y="84" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.5" font-weight="700" fill="#1F3C4C">分信栅</text>
+<line x1="408" y1="88" x2="416" y2="99" fill="none" stroke="#465F69" stroke-width="0.85" />
+<text x="462" y="84" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.5" font-weight="700" fill="#1F3C4C">送信轮</text>
+<line x1="466" y1="88" x2="472" y2="99" fill="none" stroke="#465F69" stroke-width="0.85" />
+<rect x="500" y="109" width="23" height="14" rx="6" fill="#FFFFFF" stroke="#A44317" stroke-width="1.15" />
+<rect x="507" y="110" width="4" height="12" rx="0" fill="#A44317" stroke="none" stroke-width="1" />
+<line x1="416" y1="133" x2="416" y2="152" fill="none" stroke="#465F69" stroke-width="0.8" />
+<line x1="458" y1="133" x2="458" y2="152" fill="none" stroke="#465F69" stroke-width="0.8" />
+<line x1="416" y1="147" x2="458" y2="147" fill="none" stroke="#465F69" stroke-width="0.85" />
+<polygon points="458 147 454 144.52 454 149.48" fill="#465F69" stroke="none" stroke-width="1" />
+<polygon points="416 147 420 149.48 420 144.52" fill="#465F69" stroke="none" stroke-width="1" />
+<text x="437" y="166" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="10.8" font-weight="400" fill="#1F3C4C">100 像素</text>
+<line x1="301" y1="201" x2="552" y2="201" fill="none" stroke="#DFD2BF" stroke-width="0.8" />
+<text x="301" y="225" text-anchor="start" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.8" font-weight="700" fill="#A44317">半径 185 像素</text>
+<text x="552" y="225" text-anchor="end" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="11.8" font-weight="700" fill="#A44317">静止 2 秒</text>
+</svg>
